@@ -404,3 +404,13 @@ does not reverse migrations. No schema change was part of v50. Private deploymen
 and hosted-check logs are in ignored `.local/build2/`; do not publish config or
 credentials from operator tooling. Later GitHub documentation commits only record
 the release and do not require another Heroku deployment.
+
+## Projects workshop study, November 29
+
+Heroku v67 deployed `b79f30c955a2d10927b521d1da09c8a107b94a00` to [Minglo](https://www.minglo.club/study/projects). Pre-release backup b038 completed. The release phase checked 27 migrations and found none pending. The code rollback target is v66. This release used the existing US Cloud project configuration.
+
+The production build, typecheck and npm audit passed with zero reported vulnerabilities. In isolated loopback databases, the final candidate passed 178 full app checks, 17 analytics checks, 19 public sign-in checks, 2 trial sign-in checks and 5 Topics-off checks. All 12 separate Product Page checks and both persistence restart commands passed. The workshop ran at phone and desktop sizes.
+
+Signed-out checks verified canonical HTTPS, database health, study entry, sign-in continuation, privacy copy and anonymous analytics eligibility. One labeled QA account then registered on the live site, allowed recording in its own workshop, submitted an agenda version, opened that version, posted a progress note, stopped recording and closed the workshop. The QA account used a reserved non-deliverable recovery address.
+
+PostHog US ingestion returned success for seven replay uploads from one 23-second session. The sent recording contained an initial viewport, a full masked snapshot and interactions on overview, tasks, task detail, version and changelog. The live-run checker found none of its synthetic private input, account handle or real workspace path in the outgoing events. The bundled PostHog replay engine rendered the changelog from those production bytes. The authenticated Cloud player required sign-in in the available browser. Outside-participant replays and observations are still needed for the class trial.
