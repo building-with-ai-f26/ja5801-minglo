@@ -790,3 +790,206 @@ test("owner authorization is per agent and disconnect/reclaim never restores an 
     await ctx.close();
   }
 });
+
+test("the workshop study remembers choices and records only masked study screens", async ({
+  browser,
+}, info) => {
+  test.setTimeout(100_000);
+  const { register } = await import("./helpers");
+  const { decode } = await import("../product-page/support");
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    baseURL: "http://localhost:3100",
+  });
+  const page = await context.newPage();
+  const emitted: ReturnType<typeof decode> = [];
+  const requests: string[] = [];
+  await context.route("http://127.0.0.1:3150/**", async (route) => {
+    const url = new URL(route.request().url());
+    requests.push(url.pathname);
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "*",
+    };
+    const config = {
+      hasFeatureFlags: false,
+      sessionRecording: {
+        endpoint: "/s/",
+        masking: {
+          blockSelector: "img",
+          maskTextSelector: "*",
+          maskAllInputs: true,
+        },
+        sampleRate: null,
+        minimumDurationMilliseconds: null,
+        urlTriggers: [{ matching: "regex", url: "^https://example.invalid/$" }],
+      },
+    };
+    if (url.pathname.endsWith("/config"))
+      return route.fulfill({ json: config, headers });
+    if (url.pathname.endsWith("/config.js"))
+      return route.fulfill({
+        contentType: "application/javascript",
+        headers,
+        body: `window._POSTHOG_REMOTE_CONFIG={"minglo-local-mock":{config:${JSON.stringify(config)}}};`,
+      });
+    if (
+      route.request().method() !== "OPTIONS" &&
+      route.request().postDataBuffer() &&
+      !url.pathname.includes("flags")
+    )
+      emitted.push(...decode(route.request().postDataBuffer()!, url.href));
+    return route.fulfill({ headers, json: { status: 1 } });
+  });
+  await register(page, "study_private_person", "OWNER");
+  const open = async () => {
+    await page.goto("/study/projects");
+    await page.getByRole("button", { name: "Open test workspace" }).click();
+    await page.waitForURL(/\/projects\/c[a-z0-9]{24}$/);
+  };
+  await open();
+  const base = new URL(page.url()).pathname;
+  const prompt = page.getByRole("complementary", {
+    name: "Workshop recording",
+  });
+  await expect(prompt).toBeVisible();
+  expect(requests).toEqual([]);
+  await page.screenshot({ path: info.outputPath("study-choice-phone.png") });
+  await prompt.getByRole("button", { name: "No thanks" }).click();
+  await open();
+  await expect(page).toHaveURL(new RegExp(base + "$"));
+  await expect(prompt).toHaveCount(0);
+  expect(requests).toEqual([]);
+  // A second participant independently consents to the same study workspace.
+  const reader = await context.newPage();
+  await logout(page);
+  await register(reader, "study_private_other", "OWNER");
+  const member = await db.account.findUniqueOrThrow({
+    where: { handle: "study_private_other" },
+  });
+  await db.projectMembership.create({
+    data: {
+      projectId: base.split("/").at(-1)!,
+      accountId: member.id,
+      status: "ACCEPTED",
+      contributor: true,
+    },
+  });
+  await reader.evaluate(() =>
+    localStorage.setItem("__ph_opt_in_out_minglo-local-mock", "0"),
+  );
+  await reader.goto(base);
+  await reader.getByRole("button", { name: "Allow recording" }).click();
+  await expect(reader.getByText("Recording this workshop")).toBeVisible({
+    timeout: 18000,
+  });
+  await reader
+    .getByRole("link", { name: "Open changelog", exact: true })
+    .click();
+  await reader.getByText("Share a progress note", { exact: true }).click();
+  await reader
+    .getByLabel("What changed or needs a hand?")
+    .fill("PRIVATE_WORKSHOP_NOTE_927");
+  await reader.getByRole("button", { name: "Post progress note" }).click();
+  await expect(
+    reader.getByText("PRIVATE_WORKSHOP_NOTE_927", { exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        emitted.some(
+          (e) =>
+            e.event === "$snapshot" &&
+            JSON.stringify(e.properties.$snapshot_data).includes(
+              "Share a progress note",
+            ),
+        ),
+      { timeout: 20000 },
+    )
+    .toBe(true);
+  const rows = emitted.filter((e) => e.event === "$snapshot");
+  const serialized = JSON.stringify(emitted);
+  for (const secret of [
+    "PRIVATE_WORKSHOP_NOTE_927",
+    "study_private_person",
+    "study_private_other",
+    base,
+    member.id,
+  ])
+    expect(serialized).not.toContain(secret);
+  expect(
+    rows.some((e) =>
+      (e.properties.$snapshot_data as { type: number }[]).some(
+        (s) => s.type === 2,
+      ),
+    ),
+  ).toBe(true);
+  expect(
+    rows.flatMap(
+      (e) =>
+        e.properties.$snapshot_data as {
+          type: number;
+          data: { width?: number; height?: number; href?: string };
+        }[],
+    ),
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        type: 4,
+        data: {
+          width: 390,
+          height: 844,
+          href: expect.stringMatching(
+            /^https:\/\/www\.minglo\.club\/study\/projects\/[a-z]+$/,
+          ),
+        },
+      }),
+    ]),
+  );
+  expect(new Set(rows.map((e) => e.properties.$session_id)).size).toBe(1);
+  expect(
+    emitted.some(
+      (e) => e.event === "$pageview" && e.properties.screen === "changelog",
+    ),
+  ).toBe(true);
+  // Keep consent active while crossing from a study to private screens.
+  await reader.goto(base + "/team");
+  await expect(
+    reader.getByRole("complementary", { name: "Workshop recording" }),
+  ).toHaveCount(0);
+  // A regular project with the same title is never eligible.
+  const { createWorkspace } = await import("../../src/lib/projects/plan");
+  const regular = await createWorkspace(member.id, {
+    operationKey: randomUUID(),
+    template: "blank",
+    title: "Workshop study",
+    brief: "Private",
+    doneWhen: "Done",
+  });
+  await reader.goto("/projects/" + regular);
+  await expect(
+    reader.getByRole("complementary", { name: "Workshop recording" }),
+  ).toHaveCount(0);
+  const count = emitted.length;
+  await reader.waitForTimeout(2500);
+  expect(emitted.length).toBe(count);
+  await reader.goto(base);
+  await expect(reader.getByText("Recording this workshop")).toBeVisible({
+    timeout: 18000,
+  });
+  await reader.getByRole("button", { name: "Stop recording" }).click();
+  await reader.reload();
+  expect(
+    await reader.evaluate(() =>
+      localStorage.getItem("__ph_opt_in_out_minglo-local-mock"),
+    ),
+  ).toBe("0");
+  await expect(
+    reader.getByRole("complementary", { name: "Workshop recording" }),
+  ).toHaveCount(0);
+  await reader.goto("/settings");
+  await expect(
+    reader.getByRole("complementary", { name: "Workshop recording" }),
+  ).toHaveCount(0);
+  await context.close();
+});

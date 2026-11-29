@@ -12,6 +12,18 @@ the dashboards. Muse verified two real opted-in Home events with redacted proper
 Capture is restored in healthy v49. Jonas ended the full hosted kill-switch observation;
 its local lease/eligibility tests passed. Anonymous hosted checks stayed quiet.
 
+## Projects workshop study
+
+Share [the study entry](https://www.minglo.club/study/projects). Signing in or creating an account returns the participant to the entry. **Open test workspace** creates one private workshop per person and reopens it on subsequent visits. The first agenda task is already assigned to the participant, so they can submit a version and leave a progress note on their own.
+
+On eligible workshop screens, people can choose **Allow recording** or **No thanks**. Each choice is remembered in that browser for that account and workshop. **Stop recording** withdraws permission. Opening the study link, signing in, or joining someone’s workshop grants no recording permission. Ordinary account analytics preferences are independent.
+
+The recorder runs only for an accepted human member on a designated open study workspace. It loads the bundled recorder after consent and requires the configured PostHog recording project to be enabled. The participant’s choice satisfies the SDK URL trigger on eligible study screens. Team and invite management, other projects, chats and account pages are excluded. Closing the workshop ends eligibility.
+
+To find a session in PostHog project 739580, look for pageviews with `surface=projects_study` and `study=workshop_v1`. Each uses a fixed screen label such as `/study/projects/task` or `/study/projects/changelog`. Replay retains navigation and static control labels, masks typed text and project contents, and strips real URLs, DOM IDs and account identities. A recording may have separate segments after leaving the study or switching away.
+
+For the class trial, one possible uncoached goal is “Leave a one-page workshop agenda your teammate could use, and let them know it is ready.” Keep the operator’s synthetic dry run separate from the three to five outside participants. Verify actual player playback before using a recording as evidence.
+
 ## Choices and ownership
 
 ### Approved Build 2 exception — November 16

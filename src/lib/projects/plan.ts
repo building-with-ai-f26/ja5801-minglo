@@ -58,9 +58,31 @@ const creation = projectFields.extend({
     .optional(),
 });
 
+// Ordinary creation accepts only UUID retry keys. This namespace is reserved
+// for the dedicated study entry point and cannot designate an existing project.
+export const workshopStudyKey = "study:projects:workshop:1";
+
+export async function createStudyWorkspace(actorId: string) {
+  return persistWorkspace(actorId, workshopStudyKey, "workshop", {
+    title: "Workshop study",
+    brief: "Prepare a one-page plan for a 60-minute workshop.",
+    doneWhen: "A teammate can pick up the plan and review the latest result.",
+  });
+}
+
 export async function createWorkspace(actorId: string, input: unknown) {
-  ensure(workspaceFlag(), "New workspaces are paused.");
   const { operationKey, template, starter, ...fields } = parse(creation, input);
+  return persistWorkspace(actorId, operationKey, template, fields, starter);
+}
+
+async function persistWorkspace(
+  actorId: string,
+  operationKey: string,
+  template: "blank" | "workshop",
+  fields: z.infer<typeof projectFields>,
+  starter?: z.infer<typeof creation>["starter"],
+) {
+  ensure(workspaceFlag(), "New workspaces are paused.");
   const creationHash = digest({ fields, template, starter });
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${actorId} FOR UPDATE`;
@@ -126,6 +148,7 @@ export async function createWorkspace(actorId: string, input: unknown) {
       });
       const tasks = [];
       for (const [index, item] of (starter ?? workshopStarter).entries()) {
+        const soloStudyTask = operationKey === workshopStudyKey && index === 0;
         const { output, ...task } = item;
         tasks.push(
           await tx.workspaceTask.create({
@@ -134,7 +157,9 @@ export async function createWorkspace(actorId: string, input: unknown) {
               projectId: project.id,
               milestoneId: milestone.id,
               position: index + 1,
-              readiness: index === 2 ? "SUBMITTED" : "RECOMMENDED",
+              ownerId: soloStudyTask ? actorId : undefined,
+              readiness:
+                soloStudyTask || index === 2 ? "SUBMITTED" : "RECOMMENDED",
               output: { create: { title: output } },
             },
           }),

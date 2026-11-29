@@ -77,6 +77,7 @@ export function safeNext(value: unknown) {
         workAfter: agentId,
         decisionAfter: agentId,
       })) ||
+    (path === "/study/projects" && query === undefined) ||
     (path === "/projects/new" && query === undefined) ||
     (/^\/projects\/[a-z][a-z0-9]{24}$/.test(path) &&
       validQuery({ before: agentId })) ||

@@ -673,3 +673,36 @@
 .project-progress-form form {
   max-width: 44rem;
 }
+
+.project-study-consent {
+  position: fixed;
+  z-index: 30;
+  inset-inline-end: 1rem;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  max-width: min(24rem, calc(100vw - 2rem));
+  max-height: 50dvh;
+  overflow: auto;
+  padding: 1rem;
+  background: var(--surface);
+  color: var(--surface-ink);
+  border: 1px solid var(--surface-line);
+  border-radius: 0.75rem;
+}
+.project-study-consent h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.project-study-consent p {
+  margin-block: 0.5rem 1rem;
+}
+.project-study-consent:has([role="status"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+@media print {
+  .project-study-consent {
+    display: none !important;
+  }
+}

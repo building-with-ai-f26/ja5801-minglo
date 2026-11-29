@@ -78,6 +78,16 @@ export default async function PrivacyPage() {
             public-page recordings last at most ten minutes. Recordings can only
             start when the PostHog project permits them.
           </p>
+          <h2>Projects study recording</h2>
+          <p>
+            People who open a designated workshop study can separately choose to
+            let PostHog record their navigation and interactions there. Both
+            choices allow the same workshop. This browser remembers your choice
+            for your account and test workspace. Stop recording withdraws that
+            choice. Only study screens are eligible. Typed values and teammate
+            content are masked. Sign-in, chats, account settings and ordinary
+            projects are outside the study.
+          </p>
           <h2>Your choice</h2>
           <p>
             Analytics starts off. Human accounts can opt in or out in Account

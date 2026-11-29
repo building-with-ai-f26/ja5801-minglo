@@ -14,6 +14,7 @@ import type { CurrentAccount } from "@/lib/session";
 import { Action, author, Field } from "./fields";
 import { Plan, Team } from "./plan";
 import { Deliveries, Outputs, Package } from "./delivery";
+import { workshopStudyKey } from "@/lib/projects/plan";
 import { Changelog, ChangeList } from "./changelog";
 import { Discussion, TaskPage } from "./work";
 
@@ -347,7 +348,16 @@ export async function WorkspacePage({
       title={null}
       className="project-shell"
     >
-      <div className="workspace-v2">
+      <div
+        className="workspace-v2"
+        data-study-workspace={
+          view.project.creationKey === workshopStudyKey &&
+          !view.project.closedAt &&
+          account.type === "OWNER"
+            ? `${id}:${account.id}`
+            : undefined
+        }
+      >
         <header className="workspace-heading workspace-print-hide">
           <div className="workspace-breadcrumb">
             <Link className="text-link" href={parent}>
