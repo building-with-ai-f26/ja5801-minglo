@@ -420,6 +420,7 @@
   padding: 0.24rem 0.65rem;
 }
 .workspace-answer {
+  --accent: var(--action);
   background: var(--surface-soft);
   color: var(--surface-ink);
   border: 1px solid var(--surface-line);
@@ -632,4 +633,43 @@
     border: 0;
     break-inside: auto;
   }
+}
+
+.project-changes .workspace-item {
+  overflow-wrap: anywhere;
+  padding-block: 0.85rem;
+}
+.project-change-byline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.project-change-new {
+  color: var(--action);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.project-changes .project-copy {
+  max-width: 70ch;
+}
+.project-change-source {
+  display: inline-block;
+  margin-block-start: 0.25rem;
+}
+.project-change-time {
+  margin-top: 0.3rem;
+  color: var(--surface-muted);
+  font-size: 0.875rem;
+}
+.project-change-time a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.project-progress-form {
+  border-block: 1px solid var(--surface-line);
+}
+.project-progress-form form {
+  max-width: 44rem;
 }

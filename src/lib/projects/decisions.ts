@@ -18,6 +18,11 @@ import { openBlockers, taskInputs, taskRelations } from "./tasks";
 
 export const decisionCommands = [
   z.object({
+    kind: z.literal("PROGRESS_SHARED"),
+    taskId: workspaceId.optional(),
+    note: text(1500),
+  }),
+  z.object({
     kind: z.literal("NOTE_ADDED"),
     title: text(100),
     body: text(10000),
@@ -136,6 +141,21 @@ export async function applyDecision(
   };
 
   switch (command.kind) {
+    case "PROGRESS_SHARED": {
+      const task = command.taskId
+        ? await tx.workspaceTask.findFirst({
+            where: { id: command.taskId, projectId },
+            select: { id: true, title: true },
+          })
+        : null;
+      ensure(!command.taskId || task, "That task is unavailable.");
+      await authorize();
+      ensure(
+        await allowAttempt("workspace-discussion", actorId, 30, tx),
+        "Wait before sharing another update.",
+      );
+      return { taskId: task?.id, subject: task?.title, note: command.note };
+    }
     case "NOTE_ADDED": {
       await authorize();
       const link = command.url ? markdownLink(command.url) : null;

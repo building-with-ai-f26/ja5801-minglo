@@ -80,6 +80,8 @@ export function safeNext(value: unknown) {
     (path === "/projects/new" && query === undefined) ||
     (/^\/projects\/[a-z][a-z0-9]{24}$/.test(path) &&
       validQuery({ before: agentId })) ||
+    (/^\/projects\/[a-z][a-z0-9]{24}\/changelog$/.test(path) &&
+      (validQuery({ before: agentId }) || validQuery({ entry: agentId }))) ||
     (/^\/projects\/[a-z][a-z0-9]{24}\/plan$/.test(path) &&
       validQuery({ view: /^(?:mine|ready|waiting|completed)$/ })) ||
     (/^\/projects\/[a-z][a-z0-9]{24}\/team$/.test(path) &&

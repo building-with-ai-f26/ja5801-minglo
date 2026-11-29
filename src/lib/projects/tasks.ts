@@ -225,7 +225,17 @@ export async function applyTask(
                 : "REVISION",
         }),
       });
-      return receipt;
+      const assignments = [
+        ["Owner", ownerId],
+        ["Reviewer", reviewerId],
+        ["Approver", approverId],
+      ].map(([role, id]) => {
+        const person = eligible(id);
+        return person
+          ? `${role} @${person.account.handle}`
+          : `${role} unassigned`;
+      });
+      return { ...receipt, note: assignments.join(" · ") };
     }
     case "TAKEN":
       ensure(

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ProjectRows } from "@/components/project-returns";
 import { AppShell } from "@/components/app-shell";
 import {
@@ -14,6 +14,7 @@ import type { CurrentAccount } from "@/lib/session";
 import { Action, author, Field } from "./fields";
 import { Plan, Team } from "./plan";
 import { Deliveries, Outputs, Package } from "./delivery";
+import { Changelog, ChangeList } from "./changelog";
 import { Discussion, TaskPage } from "./work";
 
 const tabs = [
@@ -21,51 +22,17 @@ const tabs = [
   ["Tasks", "/plan"],
   ["Results", "/outputs"],
   ["Team", "/team"],
+  ["Changelog", "/changelog"],
 ] as const;
-const verbs: Record<string, string> = {
-  BRIEF_EDITED: "edited the brief",
-  TASK_ADDED: "added a task",
-  TASK_EDITED: "edited a task",
-  TASK_MOVED: "reordered the plan",
-  MILESTONE_SAVED: "updated a milestone",
-  DEPENDENCY_SAVED: "changed a required input",
-  PROPOSED: "proposed a plan change",
-  PROPOSAL_RESOLVED: "resolved a proposal",
-  ASSIGNED: "updated an assignment",
-  TAKEN: "started work",
-  REOPENED: "reopened a task",
-  SUBMITTED: "submitted a version",
-  RECOMMENDED: "recommended a version",
-  CHANGES_REQUESTED: "requested changes",
-  TASK_APPROVED: "approved a version",
-  INPUT_RESOLVED: "resolved a newer input",
-  NOTE_ADDED: "shared context",
-  COMMENTED: "commented",
-  QUESTION_ASKED: "asked a question",
-  QUESTION_ANSWERED: "answered a question",
-  QUESTION_REASSIGNED: "reassigned a question",
-  RELEASE_PREPARED: "prepared a package",
-  RELEASE_APPROVED: "approved a package",
-  RELEASE_RETURNED: "returned a package for changes",
-  INVITED: "sent an invitation",
-  JOINED: "joined",
-  DECLINED: "declined an invitation",
-  LEFT: "left the project",
-  REMOVED: "removed access",
-  CLOSED: "closed the project",
-  APPROVED: "approved a version",
-};
 
 async function Overview({
   view,
   path,
   manage,
-  before,
 }: {
   view: WorkspaceView;
   path: string;
   manage: boolean;
-  before?: string;
 }) {
   const { project, tasks } = view;
   const base = `/projects/${project.id}`;
@@ -77,11 +44,6 @@ async function Overview({
     ...queue.decisions,
     ...queue.work.filter((item) => item.kind !== "waiting"),
   ];
-  const since = before
-    ? view.activity
-    : view.activity.filter(
-        (event) => !view.visit || event.id > view.visit.seenThrough,
-      );
   const waiting = tasks
     .filter((task) =>
       /^(Waiting|Assigned|Unassigned|New input|Needs)/.test(
@@ -139,6 +101,9 @@ async function Overview({
       <div className="workspace-inline workspace-overview-links">
         <Link className="text-link" href={`${base}/decisions`}>
           Questions &amp; decisions
+        </Link>
+        <Link className="text-link" href={`${base}/changelog`}>
+          Open changelog
         </Link>
         {pendingDelivery &&
           !personal.some((item) => item.href.endsWith(pendingDelivery.id)) && (
@@ -275,71 +240,11 @@ async function Overview({
         </section>
       </div>
       <section className="workspace-panel">
-        <h2>{before ? "Earlier activity" : "Team activity"}</h2>
-        {!since.length && <p>No new project activity.</p>}
-        <ul className="workspace-list">
-          {since.map((event) => {
-            const link = event.releaseId
-              ? `${base}/delivery/${event.releaseId}`
-              : event.postId
-                ? `${base}/questions/${event.postId}`
-                : event.taskId
-                  ? workspaceTaskPath(
-                      project.id,
-                      event.taskId,
-                      event.version ?? undefined,
-                    )
-                  : null;
-            const title = event.taskId
-              ? view.tasks.find((task) => task.id === event.taskId)?.title
-              : null;
-            const label = `${author(view, event.actorId)} ${verbs[event.kind] ?? "updated the workspace"}${title ? ` · ${title}` : ""}`;
-            return (
-              <li className="workspace-item" key={event.id}>
-                {link ? (
-                  <Link className="text-link" href={link}>
-                    {label}
-                  </Link>
-                ) : (
-                  label
-                )}
-                {event.note && <p className="project-copy">{event.note}</p>}
-                <time
-                  className="muted"
-                  dateTime={event.createdAt.toISOString()}
-                >
-                  {event.createdAt.toLocaleDateString("en-US", {
-                    timeZone: "UTC",
-                  })}
-                </time>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="workspace-inline">
-          {!before && since[0] && (
-            <Action
-              id={project.id}
-              path={base}
-              kind="VISITED"
-              label="Mark activity seen"
-              values={{ seenThrough: since[0].id }}
-            />
-          )}
-          {view.activityNext && (
-            <Link
-              className="text-link"
-              href={`${base}?before=${view.activityNext}`}
-            >
-              Earlier activity
-            </Link>
-          )}
-          {before && (
-            <Link className="text-link" href={base}>
-              Latest activity
-            </Link>
-          )}
-        </div>
+        <h2>Latest changes</h2>
+        <ChangeList view={view} preview />
+        <Link className="text-link" href={`${base}/changelog`}>
+          View full changelog
+        </Link>
       </section>
     </div>
   );
@@ -359,15 +264,19 @@ export async function WorkspacePage({
   query: Record<string, string | undefined>;
 }) {
   const section = work[0] ?? "overview";
+  if (section === "overview" && query.before)
+    redirect(`/projects/${id}/changelog?before=${query.before}`);
   const view = await readWorkspace(account.id, id, {
     taskId: section === "tasks" ? work[1] : undefined,
     version: work[2] === "versions" ? Number(work[3]) : undefined,
     releaseId: section === "delivery" ? work[1] : undefined,
     postId: section === "questions" ? work[1] : undefined,
     before: query.before,
+    entry: query.entry,
   });
   if (
     !view ||
+    (query.entry && view.activity[0]?.id !== query.entry) ||
     (section === "tasks" && (!view.task || (work[3] && !view.current))) ||
     (section === "delivery" && work[1] && !view.release) ||
     (section === "questions" && !view.post)
@@ -387,7 +296,9 @@ export async function WorkspacePage({
         ? "Results"
         : section === "team"
           ? "Team"
-          : "Overview";
+          : section === "changelog"
+            ? "Changelog"
+            : "Overview";
   const title =
     view.release?.title ??
     view.task?.title ??
@@ -492,11 +403,13 @@ export async function WorkspacePage({
           </p>
         )}
         {section === "overview" && (
-          <Overview
+          <Overview view={view} path={path} manage={manage} />
+        )}
+        {section === "changelog" && (
+          <Changelog
             view={view}
-            path={path}
-            manage={manage}
-            before={query.before}
+            contribute={contribute}
+            latest={!query.before && !query.entry}
           />
         )}
         {section === "plan" && (

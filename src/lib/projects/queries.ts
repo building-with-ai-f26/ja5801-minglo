@@ -227,6 +227,7 @@ export async function readWorkspace(
     releaseId?: string;
     postId?: string;
     before?: string;
+    entry?: string;
   },
 ) {
   return db.$transaction(async (tx) => {
@@ -287,6 +288,7 @@ export async function readWorkspace(
           projectId,
           kind: { not: "DRAFT_SAVED" },
           ...(detail?.before && { id: { lt: detail.before } }),
+          ...(detail?.entry && { id: { lte: detail.entry } }),
         },
         orderBy: { id: "desc" },
         take: 21,
@@ -448,6 +450,11 @@ export async function readWorkspace(
       [
         project.creatorAccountId,
         ...activity.map((entry) => entry.actorId),
+        ...activity
+          .filter(
+            (entry) => entry.kind === "INVITED" || entry.kind === "REMOVED",
+          )
+          .map((entry) => entry.subject),
         ...[
           ...projectQuestions,
           ...relatedQuestions,

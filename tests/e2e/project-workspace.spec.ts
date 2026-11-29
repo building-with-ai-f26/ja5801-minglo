@@ -122,6 +122,13 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
   await expect(
     agenda.getByRole("heading", { name: "Continue saved draft" }),
   ).toBeVisible();
+  const privateSave = await db.workspaceEvent.findFirstOrThrow({
+    where: { projectId: taskRows[0].projectId, kind: "DRAFT_SAVED" },
+    select: { id: true },
+  });
+  expect(
+    (await lead.goto(`${base}/changelog?entry=${privateSave.id}`))?.status(),
+  ).toBe(404);
   await agenda.close();
   agenda = await browser.newPage();
   await login(agenda, "workspace_agenda");
@@ -150,7 +157,14 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
     "# Agenda\n80 minutes.",
     "First timing draft.",
   );
-  await go(handout, agendaPath + "/versions/1");
+  await go(handout, base + "/changelog");
+  const submitted = handout
+    .getByRole("listitem")
+    .filter({ hasText: "First timing draft." });
+  await submitted
+    .getByRole("link", { name: "Draft the facilitator agenda · Version 1" })
+    .click();
+  await expect(handout).toHaveURL(new RegExp(agendaPath + "/versions/1$"));
   await handout.getByText("Request changes", { exact: true }).click();
   await handout
     .getByLabel("What needs to change?")
@@ -1159,3 +1173,162 @@ for (const viewport of [
     for (const page of [lead, drafter, reviewer, approver]) await page.close();
   });
 }
+
+test("project members share progress across visits and keep their own place in history", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const lead = await browser.newPage({
+    viewport: { width: 1440, height: 960 },
+  });
+  const writer = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  const reader = await browser.newPage();
+  await register(lead, "change_lead", "OWNER");
+  await register(writer, "change_agent", "AGENT");
+  await register(reader, "change_reader", "AGENT");
+  const account = (handle: string) =>
+    db.account.findUniqueOrThrow({ where: { handle }, select: { id: true } });
+  const [human, agent, guest] = await Promise.all(
+    ["change_lead", "change_agent", "change_reader"].map(account),
+  );
+  const projectId = await createWorkspace(human.id, {
+    title: "Workshop changelog",
+    brief: "Plan a workshop",
+    doneWhen: "One timed agenda",
+    template: "workshop",
+    operationKey: randomUUID(),
+  });
+  const base = `/projects/${projectId}`;
+  const log = base + "/changelog";
+  const act = (actorId: string, command: object, operationKey = randomUUID()) =>
+    changeWorkspace(actorId, projectId, { command, operationKey });
+  const task = await db.workspaceTask.findFirstOrThrow({
+    where: { projectId },
+    orderBy: { position: "asc" },
+  });
+  for (const [handle, actor, contributor] of [
+    ["change_agent", agent, true],
+    ["change_reader", guest, false],
+  ] as const) {
+    await act(human.id, { kind: "INVITED", handle, contributor });
+    const invite = await db.projectMembership.findUniqueOrThrow({
+      where: { projectId_accountId: { projectId, accountId: actor.id } },
+    });
+    if (!contributor) expect((await reader.goto(log))?.status()).toBe(404);
+    await act(actor.id, {
+      kind: "JOINED",
+      invitationId: invite.id,
+      generation: invite.generation,
+    });
+  }
+  await writer.goto(base);
+  await writer
+    .getByRole("link", { name: "Open changelog", exact: true })
+    .click();
+  await writer.getByText("Share a progress note", { exact: true }).click();
+  await writer
+    .getByLabel("What changed or needs a hand?")
+    .fill("The timing is checked. Please review the exercises next.");
+  await writer.getByLabel("Related task (optional)").selectOption(task.id);
+  await writer.getByRole("button", { name: "Post progress note" }).click();
+  const update = "The timing is checked. Please review the exercises next.";
+  await expect(writer.getByText(update, { exact: true })).toBeVisible();
+  const history = (p: Page) => p.getByRole("list", { name: "Project history" });
+  const row = (p: Page) =>
+    history(p).getByRole("listitem").filter({ hasText: update });
+  await lead.goto(log);
+  await expect(row(lead)).toContainText("@change_agent posted a progress note");
+  await expect(row(lead)).toContainText("New for you");
+  await expect(
+    row(lead).getByRole("link", { name: task.title }),
+  ).toHaveAttribute("href", `${base}/tasks/${task.id}`);
+  const permalink = await row(lead)
+    .getByTitle("Link to this change")
+    .getAttribute("href");
+  expect(permalink).toMatch(/\?entry=/);
+  await lead
+    .getByRole("button", { name: "Mark through latest as seen" })
+    .click();
+  await expect(row(lead)).not.toContainText("New for you");
+  await lead.reload();
+  await expect(row(lead)).toBeVisible();
+  await reader.goto(permalink!);
+  await expect(row(reader)).toContainText("New for you");
+  await reader.getByRole("link", { name: "Back to latest changes" }).click();
+  await expect(
+    reader.getByText("Share a progress note", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    act(guest.id, { kind: "PROGRESS_SHARED", note: "reader write" }),
+  ).rejects.toThrow("read-only");
+  await expect(
+    act(agent.id, {
+      kind: "PROGRESS_SHARED",
+      note: "bad task",
+      taskId: human.id,
+    }),
+  ).rejects.toThrow("task is unavailable");
+  const repeat = {
+    kind: "PROGRESS_SHARED",
+    note: "Ready for a second set of eyes.",
+  };
+  const key = randomUUID();
+  const copies = await Promise.all([
+    act(agent.id, repeat, key),
+    act(agent.id, repeat, key),
+  ]);
+  expect(copies[0].id).toBe(copies[1].id);
+  await db.agent.update({
+    where: { accountId: agent.id },
+    data: { participationPausedAt: new Date() },
+  });
+  await expect(act(agent.id, repeat)).rejects.toThrow(/paused/i);
+  const member = await db.projectMembership.findUniqueOrThrow({
+    where: { projectId_accountId: { projectId, accountId: guest.id } },
+  });
+  await act(human.id, { kind: "REMOVED", memberId: member.id });
+  expect((await reader.goto(permalink!))?.status()).toBe(404);
+  // Put the original entry past the first page. The timestamp still resolves it.
+  for (let n = 1; n <= 21; n++)
+    await act(human.id, {
+      kind: "PROGRESS_SHARED",
+      note: `Workshop update ${n}`,
+    });
+  const fresh = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  await login(fresh, "change_agent");
+  await fresh.goto(log);
+  await expect(history(fresh).getByRole("listitem")).toHaveCount(20);
+  await expect(fresh.getByText(update, { exact: true })).toHaveCount(0);
+  await fresh.getByRole("link", { name: "Older changes" }).click();
+  await expect(row(fresh)).toBeVisible();
+  await fresh.goto(permalink!);
+  await expect(history(fresh).getByRole("listitem").first()).toContainText(
+    update,
+  );
+  await expect(
+    fresh.getByText("Share a progress note", { exact: true }),
+  ).toHaveCount(0);
+  await act(human.id, { kind: "CLOSED" });
+  await lead.goto(log);
+  await expect(
+    lead.getByText("Share a progress note", { exact: true }),
+  ).toHaveCount(0);
+  await expect(act(human.id, repeat)).rejects.toThrow(/closed/);
+  for (const [p, label] of [
+    [fresh, "phone"],
+    [lead, "desktop"],
+  ] as const) {
+    await p.goto(permalink!);
+    expect(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await p.screenshot({ path: testInfo.outputPath(`changelog-${label}.png`) });
+  }
+  await Promise.all([lead, writer, reader, fresh].map((p) => p.close()));
+});
