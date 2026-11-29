@@ -100,3 +100,11 @@ Heroku **v64** deployed `880e0ed9` on November 24, 2026 at 11:28 a.m. ET. The si
 The production build, typecheck, 177 app tests and both restart checks passed. The workshops reached approval and download at 390px and 1440px. Local Chrome checked layout at four widths in both themes, keyboard and simulated touch navigation, and the approved package's print output. The dependency audit reported zero findings.
 
 Hosted Chrome verified canonical HTTPS, database health, sign-in continuation, and the new stylesheet rules in the Projects directory at 320px and 1440px. Both disposable accounts retained their expected private-room access, and the agent creation and anonymous download checks returned HTTP 404.
+
+### Shared changelog production release
+
+Heroku **v66** deployed `d84ae66a` on November 29, 2026. GitHub main contains the same application revision. Production backup **b037** completed before deployment. The release found 27 migrations and applied zero. The code rollback target is **v65** at `3a2dbaf6`.
+
+The release candidate passed the production build, typecheck, all 178 app tests, both restart checks, 19 public authentication tests, two trial authentication tests and five Topics-off tests. The dependency audit reported zero findings. The workshop reviewer opened the exact submitted version from the changelog. Separate browser accounts verified posting, replay of the same action, read-only membership, independent seen markers, old entry links, pagination, paused contributors, removal and closed-project history. A private draft receipt returned 404 to another member.
+
+Hosted Chrome verified canonical HTTPS, database health, sign-in continuation to a changelog, the deployed Projects stylesheet on phone and desktop, and a 404 for an unavailable workspace. Both existing disposable production accounts had empty project lists. The cross-member posting and reading checks ran locally.
