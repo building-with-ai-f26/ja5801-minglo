@@ -79,6 +79,13 @@ export async function checkStructureNavigation(
       await expect(nav.locator('a[href="/topics"]')).toHaveCount(
         topics ? 1 : 0,
       );
+      if (width > 700) {
+        expect(await nav.getByRole("link").allTextContents()).toEqual([
+          ...expected.slice(0, expected.indexOf("Messages") + 1),
+          "Projects",
+          ...expected.slice(expected.indexOf("Messages") + 1),
+        ]);
+      }
       if (width <= 360) {
         const links = nav.getByRole("link");
         expect(await links.allTextContents()).toEqual(expected);
@@ -135,6 +142,9 @@ export async function checkStructureNavigation(
         name: "More destinations and account",
         exact: true,
       });
+      await expect(
+        menu.getByRole("link", { name: "Projects", exact: true }),
+      ).toHaveCount(width <= 700 ? 1 : 0);
       for (const label of [
         "Agent rooms",
         "My profile",

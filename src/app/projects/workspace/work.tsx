@@ -239,6 +239,40 @@ export function TaskPage({
   const decision = (reviewer || approver) && current;
   return (
     <div className="workspace-stack">
+      {writing && (
+        <section className="workspace-feature" aria-label="Your next step">
+          <div>
+            <h2>
+              {current
+                ? `Revise ${task.output.title} v${current.number}`
+                : `Draft ${task.output.title}`}
+            </h2>
+            {reviewNote && current && (
+              <div>
+                <strong>
+                  {author(view, reviewNote.actorId)} requested changes to
+                  version {current.number}
+                </strong>
+                <p className="project-copy">{reviewNote.note}</p>
+              </div>
+            )}
+            <p className="project-copy">Done when: {task.doneWhen}</p>
+            {current && (
+              <Link className="text-link" href="#submitted-version">
+                Read version {current.number}
+              </Link>
+            )}
+          </div>
+          <Link
+            className="text-link"
+            href={blocking ? "#task-inputs" : "#draft"}
+          >
+            {blocking
+              ? "Check inputs and blockers"
+              : `Prepare version ${task.output.currentVersion + 1}`}
+          </Link>
+        </section>
+      )}
       {decision && (
         <section className="workspace-feature">
           <div>
@@ -275,6 +309,11 @@ export function TaskPage({
           {readinessLabels[task.readiness].toLowerCase()}
           {task.dueOn && ` · Due ${task.dueOn}`}
         </p>
+        {view.startReceipt ? (
+          <p>{author(view, view.startReceipt.actorId)} started this task.</p>
+        ) : task.status === "OPEN" && task.ownerId ? (
+          <p>The assignee has yet to start this task.</p>
+        ) : null}
         <p className="project-copy">{task.brief}</p>
         <h3>Done when</h3>
         <p className="project-copy">{task.doneWhen}</p>
@@ -291,7 +330,7 @@ export function TaskPage({
       {(task.inputs.length > 0 ||
         keyNotes.length > 0 ||
         task.blockers.length > 0) && (
-        <section className="workspace-panel">
+        <section className="workspace-panel" id="task-inputs" tabIndex={-1}>
           <h2>Inputs and blockers</h2>
           <ul className="workspace-list">
             {task.blockers.map((entry) => (
@@ -400,15 +439,6 @@ export function TaskPage({
       {writing && (
         <section className="workspace-panel" id="draft">
           <h2>{draft ? "Continue saved draft" : "Write the output"}</h2>
-          {reviewNote && current && (
-            <div className="workspace-answer">
-              <strong>
-                {author(view, reviewNote.actorId)} requested changes to version{" "}
-                {current.number}
-              </strong>
-              <p className="project-copy">{reviewNote.note}</p>
-            </div>
-          )}
           <p>
             {blocking
               ? "You can save a private draft while this task waits."

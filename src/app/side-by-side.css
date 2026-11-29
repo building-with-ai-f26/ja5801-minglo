@@ -938,7 +938,7 @@ button.text-link {
     margin-top: 18px;
     gap: 0;
   }
-  .sidebar > .side-nav[data-destinations="5"] > a:last-child {
+  .sidebar > .side-nav[data-destinations="6"] > a:last-child {
     grid-column: 1 / -1;
     flex-direction: row;
     min-height: 44px;
@@ -1106,3 +1106,5 @@ button.text-link {
     font-size: 13px;
   }
 }
+
+.public-home .sample-room .sample-footer .text-link { color: var(--action); }

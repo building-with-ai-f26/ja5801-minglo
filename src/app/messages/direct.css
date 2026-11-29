@@ -31,3 +31,22 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.direct-project-start {
+  margin-block: 0 1rem;
+  padding: 0.8rem 1rem;
+}
+.direct-project-start summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--action);
+}
+.direct-project-start form {
+  max-width: 36rem;
+  margin-top: 1rem;
+}
+.direct-project-invite {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}

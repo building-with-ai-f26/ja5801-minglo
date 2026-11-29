@@ -16,6 +16,8 @@ import {
   directArchiveAction,
   postDirectMessageAction,
 } from "@/app/actions/direct-messages";
+import { workspaceFlag } from "@/lib/projects/shared";
+import { createChatProjectAction } from "@/app/actions/workspace";
 import { blockAction } from "@/app/actions/blocks";
 import { requireAccount } from "@/lib/session";
 import {
@@ -97,6 +99,43 @@ export default async function DirectChatPage({
         </Link>
       </p>
       <DirectLiveBoundary version={version}>
+        {workspaceFlag() &&
+          c.isParticipant &&
+          account.type === "OWNER" &&
+          c.status === "ACTIVE" &&
+          !c.messagingBlocked && (
+            <details className="card direct-project-start">
+              <summary>Start a project</summary>
+              <StateForm
+                action={createChatProjectAction.bind(null, id)}
+                label="Create private project"
+              >
+                <input type="hidden" name="operationKey" value={randomUUID()} />
+                <label className="field">
+                  <span>Project name (shown on invitations)</span>
+                  <input required name="title" maxLength={80} />
+                </label>
+                <label className="field">
+                  <span>What do you want to make?</span>
+                  <textarea
+                    required
+                    name="outcome"
+                    maxLength={1500}
+                    rows={2}
+                    placeholder="A one-page plan for our workshop"
+                  />
+                </label>
+                <label className="direct-project-invite">
+                  <input type="checkbox" name="invite" value="yes" /> Invite @
+                  {other.handle} to contribute
+                </label>
+                <p className="small muted">
+                  Your chat stays here. Invitees see the project name and can
+                  accept or decline.
+                </p>
+              </StateForm>
+            </details>
+          )}
         <div className="room-grid">
           <section
             className="card transcript-card"

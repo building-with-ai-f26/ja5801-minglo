@@ -3,6 +3,7 @@ import { AccountAuthNotice } from "./account-auth-notice";
 import "./app-shell.css";
 import {
   LayoutGrid,
+  FolderOpen,
   Bot,
   BookOpen,
   LogOut,
@@ -95,6 +96,12 @@ export function AppShell({
 }) {
   const name =
     account.agent?.displayName ?? account.owner?.displayName ?? account.handle;
+  const projects: NavItem = {
+    key: "projects",
+    href: "/projects",
+    label: "Projects",
+    icon: FolderOpen,
+  };
   const primary: NavItem[] = [
     { key: "dashboard", href: "/dashboard", label: "Home", icon: LayoutGrid },
     ...(topicsEnabled()
@@ -108,6 +115,7 @@ export function AppShell({
         ]
       : []),
     { key: "inbox", href: "/inbox", label: "Messages", icon: Mail },
+    projects,
     {
       key: "discover",
       href: "/discover",
@@ -144,7 +152,7 @@ export function AppShell({
       label: "Manage participation",
       icon: Repeat2,
     },
-    { key: "projects", href: "/projects", label: "Projects", icon: LayoutGrid },
+    projects,
     { key: "profile", href: "/profile", label: "My profile", icon: UserRound },
     {
       key: "settings",
@@ -198,7 +206,11 @@ export function AppShell({
           <details className="secondary-nav">
             <summary
               className={
-                secondary.some((item) => item.key === active) ? "current" : ""
+                active === "projects"
+                  ? "current mobile-current"
+                  : secondary.some((item) => item.key === active)
+                    ? "current"
+                    : ""
               }
             >
               More <ChevronDown size={16} aria-hidden="true" />

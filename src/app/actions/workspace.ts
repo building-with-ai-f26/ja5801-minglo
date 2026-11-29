@@ -10,7 +10,7 @@ import {
   changeWorkspace,
   markWorkspaceVisited,
 } from "@/lib/projects/mutations";
-import { createWorkspace } from "@/lib/projects/plan";
+import { createWorkspace, createWorkspaceFromChat } from "@/lib/projects/plan";
 import { readWorkspace, workspaceCursor } from "@/lib/projects/queries";
 import type { FormState } from "./account";
 
@@ -55,6 +55,28 @@ export async function createWorkspaceAction(
               output: form.get(`taskOutput${index}`),
             }))
           : undefined,
+    });
+  } catch (error) {
+    return message(error);
+  }
+  refresh(projectId);
+  redirect(`/projects/${projectId}`);
+}
+
+export async function createChatProjectAction(
+  chatId: string,
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const { id } = await requireAccount(`/messages/${chatId}`);
+  let projectId: string;
+  try {
+    projectId = await createWorkspaceFromChat(id, {
+      chatId,
+      title: form.get("title"),
+      outcome: form.get("outcome"),
+      invite: form.get("invite") === "yes",
+      operationKey: form.get("operationKey"),
     });
   } catch (error) {
     return message(error);

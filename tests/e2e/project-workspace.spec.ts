@@ -1063,8 +1063,12 @@ for (const viewport of [
       .getByRole("link", { name: `Revise · ${agendaTitle}` })
       .click();
     await expect(
-      drafter.locator("#draft").getByText("Cut 20 minutes from the agenda."),
+      drafter
+        .getByRole("region", { name: "Your next step" })
+        .getByText("Cut 20 minutes from the agenda."),
     ).toBeVisible();
+    await drafter.getByRole("link", { name: "Prepare version 2" }).click();
+    await expect(drafter).toHaveURL(/#draft$/);
     await submit(drafter, 2, "# Agenda\n60 minutes.", "Cut 20 minutes.");
 
     await home(reviewer);

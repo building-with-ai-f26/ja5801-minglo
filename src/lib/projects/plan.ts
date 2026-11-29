@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "../db";
+import { DirectMessageError, lockDirectConversation } from "../direct-messages";
 import { allowAttempt } from "../rate-limit";
 import { recordActivity } from "../activity";
 import { handleSchema } from "../validation";
@@ -18,6 +19,7 @@ import {
   workspaceFlag,
   workspaceId,
   type WorkspaceContext,
+  type Tx,
 } from "./shared";
 
 export const workshopStarter = [
@@ -75,16 +77,67 @@ export async function createWorkspace(actorId: string, input: unknown) {
   return persistWorkspace(actorId, operationKey, template, fields, starter);
 }
 
+const chatKickoff = z.object({
+  chatId: workspaceId,
+  title: text(80),
+  outcome: text(1500),
+  invite: z.boolean(),
+  operationKey: operation,
+});
+
+export async function createWorkspaceFromChat(actorId: string, input: unknown) {
+  const { chatId, title, outcome, invite, operationKey } = parse(
+    chatKickoff,
+    input,
+  );
+  return persistWorkspace(
+    actorId,
+    operationKey,
+    "blank",
+    {
+      title,
+      brief: outcome,
+      doneWhen: "The approved result fulfills the project brief.",
+    },
+    undefined,
+    { chatId, invite },
+  );
+}
+
+async function chatPartner(tx: Tx, actorId: string, chatId: string) {
+  try {
+    const { conversation, people } = await lockDirectConversation(
+      tx,
+      chatId,
+      actorId,
+    );
+    const actor = people.find((person) => person.id === actorId);
+    const partner = people.find((person) => person.id !== actorId);
+    ensure(
+      actor?.type === "OWNER" && partner && conversation.status === "ACTIVE",
+      "Start a project from one of your accepted chats.",
+    );
+    await requireUnblocked(tx, actorId, partner.id);
+    return partner.id;
+  } catch (error) {
+    if (error instanceof DirectMessageError)
+      ensure(false, "This chat is unavailable.");
+    throw error;
+  }
+}
+
 async function persistWorkspace(
   actorId: string,
   operationKey: string,
   template: "blank" | "workshop",
   fields: z.infer<typeof projectFields>,
   starter?: z.infer<typeof creation>["starter"],
+  chat?: { chatId: string; invite: boolean },
 ) {
   ensure(workspaceFlag(), "New workspaces are paused.");
-  const creationHash = digest({ fields, template, starter });
+  const creationHash = digest({ fields, template, starter, chat });
   return db.$transaction(async (tx) => {
+    const partner = chat ? await chatPartner(tx, actorId, chat.chatId) : null;
     await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${actorId} FOR UPDATE`;
     ensure(
       (
@@ -173,8 +226,48 @@ async function persistWorkspace(
         },
       });
     }
+    if (partner && chat?.invite) {
+      await inviteContributor(tx, actorId, project.id, partner, true);
+      await tx.workspaceEvent.create({
+        data: {
+          projectId: project.id,
+          kind: "INVITED",
+          actorId,
+          operationKey,
+          requestHash: creationHash,
+          subject: partner,
+        },
+      });
+    }
     await recordActivity(actorId, { client: tx, force: true });
     return project.id;
+  });
+}
+
+// The caller holds the block-pair lock and has established room for a new invite.
+async function inviteContributor(
+  tx: Tx,
+  actorId: string,
+  projectId: string,
+  targetId: string,
+  contributor: boolean,
+) {
+  ensure(
+    await allowAttempt("project-invite", actorId, 24, tx),
+    "Wait before sending more invitations.",
+  );
+  return tx.projectMembership.upsert({
+    where: { projectId_accountId: { projectId, accountId: targetId } },
+    create: {
+      projectId,
+      accountId: targetId,
+      contributor,
+    },
+    update: {
+      status: "INVITED",
+      contributor,
+      generation: { increment: 1 },
+    },
   });
 }
 
@@ -509,23 +602,13 @@ export async function applyPlan(
         project.memberships.length < 24,
         "This project already has 24 members or invitations.",
       );
-      ensure(
-        await allowAttempt("project-invite", actorId, 24, tx),
-        "Wait before sending more invitations.",
+      const member = await inviteContributor(
+        tx,
+        actorId,
+        projectId,
+        target.id,
+        command.contributor,
       );
-      const member = await tx.projectMembership.upsert({
-        where: { projectId_accountId: { projectId, accountId: target.id } },
-        create: {
-          projectId,
-          accountId: target.id,
-          contributor: command.contributor,
-        },
-        update: {
-          status: "INVITED",
-          contributor: command.contributor,
-          generation: { increment: 1 },
-        },
-      });
       return { subject: member.accountId };
     }
     case "LEFT":

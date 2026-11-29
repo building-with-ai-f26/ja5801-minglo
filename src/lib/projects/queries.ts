@@ -405,6 +405,13 @@ export async function readWorkspace(
             },
           })
         : null;
+    const startReceipt = task
+      ? await tx.workspaceEvent.findFirst({
+          where: { projectId, taskId: task.id, kind: "TAKEN" },
+          select: { actorId: true },
+          orderBy: { id: "desc" },
+        })
+      : null;
     const versionEvents =
       task && current
         ? await tx.workspaceEvent.findMany({
@@ -473,6 +480,7 @@ export async function readWorkspace(
         ),
         ...versions.map((entry) => entry.authorId),
         current?.authorId,
+        startReceipt?.actorId,
         ...versionEvents.map((entry) => entry.actorId),
         ...releaseEvents.map((entry) => entry.actorId),
         release?.approverId,
@@ -509,6 +517,7 @@ export async function readWorkspace(
       current,
       previous,
       versionEvents,
+      startReceipt,
       releaseEvents,
       relatedQuestions,
       items,

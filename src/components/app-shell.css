@@ -7,8 +7,24 @@
 .app-shell .side-nav a svg {
   flex-shrink: 0;
 }
-.app-shell .secondary-nav summary.current {
+.app-shell .secondary-nav summary.current:not(.mobile-current) {
   color: var(--shell-ink);
   background: var(--shell-soft);
   border-radius: 7px;
+}
+
+@media (min-width: 701px) {
+  .app-shell .secondary-nav a[data-tour="projects"] {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .app-shell .sidebar > .side-nav a[data-tour="projects"] {
+    display: none;
+  }
+  .app-shell .secondary-nav summary.mobile-current {
+    color: var(--shell-ink);
+    background: var(--shell-soft);
+    border-radius: 7px;
+  }
 }
