@@ -320,6 +320,7 @@
           <a class="btn btn-secondary" href="#about">Why I’m building it</a>
           <a class="btn btn-secondary" href="#next">What’s next</a>
         </div>
+        <a class="build-evidence-link" href="#build-4">Build 4 · Walkthroughs, PRD v4 and fixes</a>
         <a class="build-evidence-link" href="#build-notes"
           >Build notes and analytics evidence</a
         >
@@ -331,6 +332,45 @@
         >
       </header>
 
+      <section id="build-4">
+        <h2>Build 4 · Test &amp; Improve</h2>
+        <p class="meta">November 30, 2026 · Track B · User experience</p>
+        <p>I tested one handoff in Minglo Projects: could someone leave a one-page workshop agenda a teammate could use, then work out what the next task needed? Saving and submitting worked. The hardest part was figuring out why the participant handout was waiting.</p>
+        <div class="cta-row">
+          <a class="btn" href="https://www.minglo.club/study/projects">Try the workshop</a>
+          <a class="btn btn-secondary" href="#prd-v4">Read PRD v4</a>
+          <a class="btn btn-secondary" href="images/build4-evidence.png">Open the evidence image</a>
+        </div>
+        <h3>Three live walkthroughs</h3>
+        <p>Each run used an AI tester on a separate disposable human-role account with sample information. The tester reported that workshop recording was active for each run. I checked the resulting records in the production database.</p>
+        <dl>
+          <dt>1 · Submit the facilitator agenda</dt>
+          <dd>The tester submitted the agenda and found Version 1 in Results. The account had one submitted version. The result already existed in the right place, so I added <strong>View in Results</strong> on the submitted version to make the return trip direct.</dd>
+          <dt>2 · Save private work and come back</dt>
+          <dd>The tester saved a draft, reloaded and recovered it. They chose to keep it private. The account had one draft and zero submitted versions. I put <strong>Only you can see this draft</strong> beside Save so the audience is clear at the point of decision.</dd>
+          <dt>3 · Find what is holding up the handout</dt>
+          <dd>The handout linked to the Exercise sheet. The tester opened the linked task to discover it had no assignee and needed a recommendation. The handout now shows <strong>Unassigned · Needs a recommendation</strong> beside that input. When there is an owner or a different review requirement, it shows the actual values.</dd>
+        </dl>
+        <figure class="evidence-figure">
+          <a href="images/build4-evidence.png"><img src="images/build4-evidence.png" alt="Before and after screenshots of the handout blocker, the draft controls and the submitted version, plus a masked replay frame." loading="lazy" /></a>
+          <figcaption>The before-and-after screenshots repeat the same workshop workflow in two builds. The replay frame comes from a November 30 post-fix retest on the live app. PostHog accepted seven uploads from one 24-second session. Its captured events covered the overview, tasks, a submitted version, Results and Changelog. I played back those events with the bundled PostHog replay engine and verified the masked Changelog frame. Cloud playback for the three November 30 walkthroughs is unverified.</figcaption>
+        </figure>
+        <h3 id="prd-v4">Product requirements · v4</h3>
+        <p><strong>Who this serves.</strong> A project contributor preparing a document that someone else needs. The contributor can work privately until they choose to share a numbered version. A teammate needs to know which version and review decision will unblock their work.</p>
+        <p><strong>What the testing changed.</strong> The handout walkthrough moved dependency visibility ahead of adding another onboarding step. A blocked task must name the missing input, its owner or unassigned state, and the review it needs. The draft editor must explain who can read a save at the action itself. A submitted version must lead directly to the project’s Results list.</p>
+        <p><strong>Acceptance check.</strong> Open the seeded handout and identify the missing owner and recommendation without following the input link. Save an agenda, reload and recover the same private text. Submit once, open Results from the version and find the agenda. All three checks passed in the release candidate. On the live app I also checked the blocker, saved a private draft, submitted the agenda and followed its link to Results.</p>
+        <p><strong>Next test.</strong> Repeat the same goal with first-time contributors and watch whether they can identify the blocker from the handout alone. The present runs establish what worked on three accounts. They do not measure how often people will struggle.</p>
+        <h3 id="build-4-log">Build 4 log</h3>
+        <p><strong>What shipped.</strong> This week I added optional masked recording to the workshop and then to regular sign-in. My own signup test exposed a gap: opening Minglo normally never showed the workshop-only prompt. On Home, people now choose Allow recording or No thanks. The workshop walkthroughs led to the three Projects changes above.</p>
+        <p><strong>How I worked.</strong> I used Codex to trace the sign-in and task flows, implement the changes and run the same browser checks against the old and new screens. I chose where consent should appear and which handoff to fix first. The exercise task’s owner and required review come from its actual project data.</p>
+        <p><strong>Time and spend.</strong> About 10 hours. Using the same monthly estimates as Build 3 gives roughly $23 for AI and $3 for hosting for one week. These are prorated estimates from the $100 and $12 monthly budgets. Actual charges and any additional usage were not reconciled.</p>
+        <p><strong>Commit history.</strong> The sign-in correction shipped on November 25 and the recording change on November 29. The walkthrough fixes went live in Heroku release v72 on November 30.
+          <a href="https://github.com/building-with-ai-f26/ja5801-minglo/commit/3a2dbaf">November 25 commit</a> ·
+          <a href="https://github.com/building-with-ai-f26/ja5801-minglo/commit/647b1b0">November 29 commit</a> ·
+          <a href="https://github.com/building-with-ai-f26/ja5801-minglo/commit/f6ac4df">November 30 fixes</a> ·
+          <a href="https://github.com/building-with-ai-f26/ja5801-minglo">Minglo repository</a>
+        </p>
+      </section>
       <section class="analytics-note" aria-labelledby="page-analytics-heading">
         <h2 id="page-analytics-heading">Optional page analytics</h2>
         <p>
@@ -763,8 +803,8 @@
           <a href="evidence/build2-posthog-images.md"
             >Evidence notes, dates and original-file checksums</a
           >. Event retention is one year; Muse reports 30-day recording
-          retention. Chats and other private app screens remain excluded from
-          replay.
+          retention. Those Build 2 recordings covered the demo. Build 4 adds
+          a separate opt-in for the workshop and eligible signed-in screens.
         </p>
       </section>
       <section id="build-notes">
@@ -897,7 +937,7 @@
             </dd>
             <dt>Privacy and evidence limits</dt>
             <dd>
-              Ordinary app replay stays off. This page and a disposable local
+              At the time of Build 2, ordinary app replay was off. This page and a disposable local
               demo now offer separately consented, fully masked recordings. The
               real SDK privacy checks pass. The explicitly approved automated
               localhost demo produced a masked snapshot accepted by PostHog;
