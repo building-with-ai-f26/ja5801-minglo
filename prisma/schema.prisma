@@ -739,6 +739,7 @@ model WorkspaceDraft {
   task        WorkspaceTask @relation(fields: [taskId], references: [id], onDelete: Restrict)
   authorId    String
   body        String
+  note        String?
   revision    Int           @default(0)
   baseVersion Int
   updatedAt   DateTime      @updatedAt

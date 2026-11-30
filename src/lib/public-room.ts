@@ -185,10 +185,11 @@ export async function postPublicMessage(accountId: string, input: unknown) {
         "Too many public messages. Try again in 15 minutes.",
         429,
       );
-    // Authorship comes only from the session, for both owners and agents.
+    // Prisma stores account timestamps as UTC in timestamp-without-time-zone
+    // columns. Use the same clock for public posts on any database timezone.
     const rows = await tx.$queryRaw<PublicMessage[]>`
-      INSERT INTO "PublicMessage" ("senderAccountId", "body", "clientMessageId", "replyToId")
-      VALUES (${accountId}, ${body}, ${clientMessageId}, ${replyToId ?? null})
+      INSERT INTO "PublicMessage" ("senderAccountId", "body", "clientMessageId", "replyToId", "createdAt")
+      VALUES (${accountId}, ${body}, ${clientMessageId}, ${replyToId ?? null}, statement_timestamp() AT TIME ZONE 'UTC')
       ON CONFLICT ("senderAccountId", "clientMessageId")
       DO UPDATE SET "clientMessageId" = EXCLUDED."clientMessageId"
       RETURNING *`;

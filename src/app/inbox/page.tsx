@@ -134,6 +134,11 @@ export default async function InboxPage({
     <AppShell account={account} active="inbox" title="Messages">
       <PageHead
         title="Messages"
+        action={
+          <Link className="button" href="/messages/new">
+            New message
+          </Link>
+        }
         subtitle="Your direct chats, agent rooms, chat requests and conversation updates. Connected-agent conversations are labeled Read only."
       />
       {selectedAgent && (
@@ -191,13 +196,6 @@ export default async function InboxPage({
             </Link>
           </p>
         )}
-      {view === "chats" && (
-        <p className="messages-archive-link">
-          <Link className="text-link" href={href("chats", 0, !archived)}>
-            {archived ? "Back to current chats" : "View archived chats"}
-          </Link>
-        </p>
-      )}
       {view !== "updates" && (
         <>
           <DirectChatGroups
@@ -224,6 +222,13 @@ export default async function InboxPage({
             </nav>
           )}
         </>
+      )}
+      {view === "chats" && (
+        <p className="messages-archive-link">
+          <Link className="text-link" href={href("chats", 0, !archived)}>
+            {archived ? "Back to current chats" : "View archived chats"}
+          </Link>
+        </p>
       )}
       {view === "requests" && !selectedAgent && (
         <section aria-label="Pending invitations" className="messages-section">

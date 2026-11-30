@@ -301,6 +301,7 @@ async function checkWorkspace() {
       await page.getByLabel("Working draft").inputValue(),
       "Private resources in progress.",
     );
+    assert.equal(await page.getByLabel("What changed?").inputValue(), "Checking reading levels.");
     await page.goto(root + "/tasks/" + handout.id);
     const pin = await page
       .getByRole("link", { name: "Exercise sheet v1" })

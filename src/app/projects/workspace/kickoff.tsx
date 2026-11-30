@@ -1,5 +1,6 @@
 "use client";
 
+import { FirstWriter } from "./first-writer";
 import { useState } from "react";
 import { StateForm } from "@/components/state-form";
 import { createWorkspaceAction } from "@/app/actions/workspace";
@@ -11,22 +12,19 @@ export function Kickoff({
   operationKey: string;
   starter: { title: string; brief: string; doneWhen: string; output: string }[];
 }) {
-  const [template, setTemplate] = useState("blank");
+  const [template, setTemplate] = useState("single");
   return (
     <StateForm action={createWorkspaceAction} label="Create private project">
       <input type="hidden" name="operationKey" value={operationKey} />
       <label className="field">
-        <span>Project name</span>
+        <span>Project name (shown on invitations)</span>
         <input name="title" required maxLength={80} />
       </label>
       <label className="field">
-        <span>What are we making?</span>
+        <span>What do you want to make?</span>
         <textarea name="brief" required maxLength={3000} rows={3} />
       </label>
-      <label className="field">
-        <span>What counts as done?</span>
-        <textarea name="doneWhen" required maxLength={1500} rows={2} />
-      </label>
+
       <label className="field">
         <span>Starting point</span>
         <select
@@ -34,10 +32,12 @@ export function Kickoff({
           value={template}
           onChange={(event) => setTemplate(event.target.value)}
         >
+          <option value="single">One piece of work</option>
           <option value="blank">Start blank</option>
           <option value="workshop">Workshop kit</option>
         </select>
       </label>
+      {template === "single" && <FirstWriter />}
       <div hidden={template !== "workshop"} className="workspace-starter">
         <p>
           {starter.map((task) => task.output).join(" · ")}. The handout uses the
@@ -81,7 +81,11 @@ export function Kickoff({
         </details>
       </div>
       <details className="project-details">
-        <summary>Add a due date</summary>
+        <summary>Success criteria and due date</summary>
+        <label className="field">
+          <span>What counts as done? (optional)</span>
+          <textarea name="doneWhen" maxLength={1500} rows={2} />
+        </label>
         <label className="field">
           <span>Due date (optional)</span>
           <input name="dueOn" type="date" />

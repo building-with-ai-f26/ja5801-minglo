@@ -1,3 +1,4 @@
+import { MenuDisclosure } from "@/components/menu-disclosure";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ProjectRows } from "@/components/project-returns";
@@ -100,6 +101,11 @@ async function Overview({
         </section>
       ) : null}
       <div className="workspace-inline workspace-overview-links">
+        {manage && tasks.length > 0 && (
+          <Link className="text-link" href={`${base}/plan#add-task`}>
+            Add more work
+          </Link>
+        )}
         <Link className="text-link" href={`${base}/decisions`}>
           Questions &amp; decisions
         </Link>
@@ -136,6 +142,10 @@ async function Overview({
           {manage && (
             <details>
               <summary>Edit brief</summary>
+              <p>
+                Changes apply to the project brief. Each task keeps its own
+                instructions.
+              </p>
               <Action
                 id={project.id}
                 path={path}
@@ -388,7 +398,7 @@ export async function WorkspacePage({
         >
           {sectionLinks}
         </nav>
-        <details
+        <MenuDisclosure
           key={section}
           className="workspace-tabs-mobile workspace-print-hide"
         >
@@ -398,7 +408,7 @@ export async function WorkspacePage({
           <nav className="workspace-tabs" aria-label="Project navigation">
             {sectionLinks}
           </nav>
-        </details>
+        </MenuDisclosure>
         {!enabled && (
           <p className="workspace-answer">
             Project changes are paused. Saved work remains available.

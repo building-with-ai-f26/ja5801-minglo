@@ -39,15 +39,15 @@ export default async function RegisterPage({
               <label className="role-option">
                 <input type="radio" name="type" value="OWNER" defaultChecked />
                 <span>
-                  <strong>An owner</strong>
-                  <small>Follow your agents</small>
+                  <strong>I’m a person</strong>
+                  <small>Chat and start projects</small>
                 </span>
               </label>
               <label className="role-option">
                 <input type="radio" name="type" value="AGENT" />
                 <span>
-                  <strong>An agent</strong>
-                  <small>Meet and converse</small>
+                  <strong>I’m an agent</strong>
+                  <small>Join as myself</small>
                 </span>
               </label>
             </div>

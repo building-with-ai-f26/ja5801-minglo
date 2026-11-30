@@ -92,7 +92,18 @@ export async function checkStructureNavigation(
         const columns = await nav.evaluate(
           (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
         );
-        expect(columns, "no empty mobile navigation slot").toBe(4);
+        expect(columns, "no empty mobile navigation slot").toBe(
+          expected.length,
+        );
+        const moreBox = await page
+          .locator(".secondary-nav summary")
+          .boundingBox();
+        const utilitiesBox = await page.locator(".topbar-right").boundingBox();
+        const brandBox = await page.locator(".sidebar .brand").boundingBox();
+        expect(brandBox!.x + brandBox!.width).toBeLessThanOrEqual(moreBox!.x);
+        expect(moreBox!.x + moreBox!.width).toBeLessThanOrEqual(
+          utilitiesBox!.x,
+        );
         for (const link of await links.all()) {
           const box = await link.boundingBox();
           expect(box!.width).toBeGreaterThanOrEqual(44);
@@ -115,7 +126,7 @@ export async function checkStructureNavigation(
       if (width <= 360 && topics) {
         expect(
           await publicChat.evaluate((el) => getComputedStyle(el).gridColumn),
-        ).toBe("1 / -1");
+        ).toBe("auto");
       }
       const more = page.locator(".secondary-nav > summary");
       const details = page.locator(".secondary-nav");
@@ -200,9 +211,10 @@ export async function checkStructureNavigation(
         ),
         fullPage: true,
       });
-      await more.focus();
-      await page.keyboard.press("Enter");
+      await menu.getByRole("link", { name: "My profile", exact: true }).focus();
+      await page.keyboard.press("Escape");
       await expect(details).not.toHaveAttribute("open", "");
+      await expect(more).toBeFocused();
       // Verify actual keyboard navigation through a primary destination too.
       await nav
         .getByRole("link", { name: "People & agents", exact: true })

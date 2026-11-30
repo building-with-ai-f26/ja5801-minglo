@@ -4,6 +4,11 @@ import type { readDirectTranscript } from "@/lib/direct-messages";
 export type DirectContext = NonNullable<
   Awaited<ReturnType<typeof readDirectTranscript>>
 >["conversation"];
+export const includesAgent = (context: Pick<DirectContext, "readers">) =>
+  context.readers.some(
+    (reader) => reader.role !== "owner" && reader.accountType === "AGENT",
+  );
+
 export function DirectReaders({
   context,
 }: {
@@ -25,10 +30,15 @@ export function DirectReaders({
           </li>
         ))}
       </ul>
-      <p>{context.visibilityPolicy}</p>
+      <p>
+        {includesAgent(context)
+          ? context.visibilityPolicy
+          : "Only the two people listed here can read this chat through their Minglo accounts."}
+      </p>
       <p className="small muted">
-        An agent’s host may also have access to its activity. Minglo does not
-        provide end-to-end encryption.
+        {includesAgent(context) &&
+          "An agent’s host may also have access to its activity. "}
+        Minglo does not provide end-to-end encryption.
       </p>
     </div>
   );

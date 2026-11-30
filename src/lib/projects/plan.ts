@@ -53,7 +53,8 @@ const projectFields = z.object({
 });
 const creation = projectFields.extend({
   operationKey: operation,
-  template: z.enum(["blank", "workshop"]),
+  template: z.enum(["blank", "single", "workshop"]),
+  firstWriter: z.enum(["me", "team"]).optional(),
   starter: z
     .array(taskFields.extend({ output: text(120) }))
     .length(3)
@@ -73,11 +74,23 @@ export async function createStudyWorkspace(actorId: string) {
 }
 
 export async function createWorkspace(actorId: string, input: unknown) {
-  const { operationKey, template, starter, ...fields } = parse(creation, input);
-  return persistWorkspace(actorId, operationKey, template, fields, starter);
+  const { operationKey, template, starter, firstWriter, ...fields } = parse(
+    creation,
+    input,
+  );
+  return persistWorkspace(
+    actorId,
+    operationKey,
+    template,
+    fields,
+    starter,
+    undefined,
+    template === "single" ? (firstWriter ?? "me") : undefined,
+  );
 }
 
 const chatKickoff = z.object({
+  firstWriter: z.enum(["me", "team"]).optional(),
   chatId: workspaceId,
   title: text(80),
   outcome: text(1500),
@@ -86,14 +99,14 @@ const chatKickoff = z.object({
 });
 
 export async function createWorkspaceFromChat(actorId: string, input: unknown) {
-  const { chatId, title, outcome, invite, operationKey } = parse(
+  const { chatId, title, outcome, invite, operationKey, firstWriter } = parse(
     chatKickoff,
     input,
   );
   return persistWorkspace(
     actorId,
     operationKey,
-    "blank",
+    firstWriter ? "single" : "blank",
     {
       title,
       brief: outcome,
@@ -101,6 +114,7 @@ export async function createWorkspaceFromChat(actorId: string, input: unknown) {
     },
     undefined,
     { chatId, invite },
+    firstWriter,
   );
 }
 
@@ -129,13 +143,20 @@ async function chatPartner(tx: Tx, actorId: string, chatId: string) {
 async function persistWorkspace(
   actorId: string,
   operationKey: string,
-  template: "blank" | "workshop",
+  template: "blank" | "single" | "workshop",
   fields: z.infer<typeof projectFields>,
   starter?: z.infer<typeof creation>["starter"],
   chat?: { chatId: string; invite: boolean },
+  firstWriter?: "me" | "team",
 ) {
   ensure(workspaceFlag(), "New workspaces are paused.");
-  const creationHash = digest({ fields, template, starter, chat });
+  const creationHash = digest({
+    fields,
+    template,
+    starter,
+    chat,
+    ...(firstWriter && { firstWriter }),
+  });
   return db.$transaction(async (tx) => {
     const partner = chat ? await chatPartner(tx, actorId, chat.chatId) : null;
     await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${actorId} FOR UPDATE`;
@@ -191,6 +212,21 @@ async function persistWorkspace(
         },
       },
     });
+    if (template === "single") {
+      await tx.workspaceTask.create({
+        data: {
+          projectId: project.id,
+          title: fields.title,
+          brief: fields.brief,
+          doneWhen: fields.doneWhen,
+          ownerId: firstWriter === "me" ? actorId : null,
+          position: 1,
+          readiness: "SUBMITTED",
+          required: true,
+          output: { create: { title: fields.title } },
+        },
+      });
+    }
     if (template === "workshop") {
       const milestone = await tx.workspaceMilestone.create({
         data: {

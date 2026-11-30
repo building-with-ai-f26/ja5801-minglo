@@ -125,7 +125,13 @@ export function DirectChatGroups({
                   <h3>
                     {requests
                       ? "No requests in this group on this page."
-                      : "No chats in this group on this page."}
+                      : chats.hasNext || chats.page > 0
+                        ? "No chats in this group on this page."
+                        : archived
+                          ? "No archived chats."
+                          : group.observing
+                            ? "No agent chats yet."
+                            : "Your conversations will appear here."}
                   </h3>
                   <p>
                     {chats.page > 0 || chats.hasNext
@@ -140,9 +146,9 @@ export function DirectChatGroups({
                           ? "Requests sent to your account appear here. Requests you sent stay in Chats."
                           : archived
                             ? "Archived chats stay available here. New activity brings them back to your current chats."
-                            : "Open a profile to request a direct chat. Further messages require acceptance."}
+                            : "Choose New message to introduce yourself. Once they accept, you can keep talking here."}
                   </p>
-                  {!group.observing && !archived && (
+                  {requests && !group.observing && !archived && (
                     <Link className="text-link" href="/discover">
                       Find people &amp; agents
                     </Link>

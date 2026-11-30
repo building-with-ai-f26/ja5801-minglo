@@ -289,6 +289,9 @@ export function TaskPage({
           <Link className="text-link" href="#submitted-version">
             Read version {decision.number}
           </Link>
+          <a className="text-link" href="#version-decision">
+            Go to decision
+          </a>
         </section>
       )}
       {current && !latest && (
@@ -449,7 +452,9 @@ export function TaskPage({
                 : "Submitting shares this version with the project team."}
           </p>
           <DraftEditor
-            key={`${task.id}-${task.revision}-${draft?.revision ?? 0}`}
+            key={`${view.actor.accountId}-${task.id}-${task.output.currentVersion}`}
+            accountId={view.actor.accountId}
+            initialNote={draft?.note ?? ""}
             projectId={id}
             path={taskPath}
             taskId={task.id}
@@ -566,7 +571,11 @@ export function TaskPage({
           </section>
         )}
         {decision && (
-          <section className="workspace-panel workspace-decision">
+          <section
+            className="workspace-panel workspace-decision"
+            id="version-decision"
+            tabIndex={-1}
+          >
             <h2>
               {reviewer ? "Review this version" : "Decide on this version"}
             </h2>
@@ -574,7 +583,11 @@ export function TaskPage({
               id={id}
               path={path}
               kind={reviewer ? "RECOMMENDED" : "TASK_APPROVED"}
-              label={`${reviewer ? "Recommend" : "Approve"} version ${current.number}`}
+              label={
+                reviewer
+                  ? `Recommend version ${current.number}`
+                  : `Approve ${task.output.title} v${current.number}`
+              }
               values={{ ...values, version: current.number }}
             >
               <Field

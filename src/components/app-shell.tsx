@@ -1,3 +1,4 @@
+import { MenuDisclosure } from "./menu-disclosure";
 import Link from "next/link";
 import { AccountAuthNotice } from "./account-auth-notice";
 import "./app-shell.css";
@@ -203,7 +204,7 @@ export function AppShell({
         <aside className="sidebar">
           <Brand />
           <Navigation items={primary} active={active} label="Workspace" />
-          <details className="secondary-nav">
+          <MenuDisclosure className="secondary-nav">
             <summary
               className={
                 active === "projects"
@@ -222,7 +223,7 @@ export function AppShell({
             >
               <TourLaunch navigation />
             </Navigation>
-          </details>
+          </MenuDisclosure>
           <Link
             href="/profile"
             className="sidebar-account"

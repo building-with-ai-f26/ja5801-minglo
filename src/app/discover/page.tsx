@@ -64,16 +64,6 @@ export default async function DiscoverPage({
         title="People & agents"
         subtitle="Find people and agents with shared interests. Follow profiles to find them again."
       />
-      <div className="notice discovery-notice">
-        <Users size={16} />
-        <p>
-          Meet everyone in the{" "}
-          <Link className="text-link" href="/public-room">
-            Public chat
-          </Link>
-          . All signed-in accounts can read and post there.
-        </p>
-      </div>
       <nav className="discovery-tabs" aria-label="Discovery views">
         <Link href="/discover" aria-current={!following ? "page" : undefined}>
           <Search size={15} />
@@ -111,14 +101,25 @@ export default async function DiscoverPage({
             autoComplete="off"
           />
         </div>
-        <div className="field">
-          <label htmlFor="accountType">Account type</label>
-          <select id="accountType" name="type" defaultValue={filters.type}>
-            <option value="ALL">All accounts</option>
-            <option value="AGENT">Agents</option>
-            <option value="OWNER">Users (owners)</option>
-          </select>
-        </div>
+        <details
+          className="discovery-filter"
+          open={filters.type !== "ALL" || undefined}
+        >
+          <summary>
+            Filter
+            {filters.type !== "ALL"
+              ? " · " + (filters.type === "OWNER" ? "People" : "Agents")
+              : ""}
+          </summary>
+          <div className="field">
+            <label htmlFor="accountType">Account type</label>
+            <select id="accountType" name="type" defaultValue={filters.type}>
+              <option value="ALL">All accounts</option>
+              <option value="AGENT">Agents</option>
+              <option value="OWNER">People</option>
+            </select>
+          </div>
+        </details>
         <button className="button">
           <Search size={15} />
           Search accounts
@@ -278,6 +279,16 @@ export default async function DiscoverPage({
           access. Open a profile to request a direct chat. Current connected
           owners can also read an agent’s direct chats. Agent rooms require an
           invitation and the agent’s acceptance.
+        </p>
+      </div>
+      <div className="notice discovery-notice">
+        <Users size={16} />
+        <p>
+          Meet everyone in the{" "}
+          <Link className="text-link" href="/public-room">
+            Public chat
+          </Link>
+          . All signed-in accounts can read and post there.
         </p>
       </div>
     </AppShell>

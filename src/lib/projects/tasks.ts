@@ -33,7 +33,11 @@ export const taskCommands = [
   }),
   subject.extend({ kind: z.literal("TAKEN") }),
   subject.extend({ kind: z.literal("REOPENED") }),
-  writing.extend({ kind: z.literal("DRAFT_SAVED") }),
+  writing.extend({
+    kind: z.literal("DRAFT_SAVED"),
+    body: z.string().max(32000),
+    note: z.string().max(1500).optional(),
+  }),
   writing.extend({ kind: z.literal("SUBMITTED"), note: text(1500) }),
   current.extend({ kind: z.literal("RECOMMENDED"), note: text(1500) }),
   current.extend({
@@ -290,11 +294,13 @@ export async function applyTask(
             taskId: task.id,
             authorId: actorId,
             body: command.body,
+            note: command.note ?? null,
             baseVersion: command.version,
             revision: 1,
           },
           update: {
             body: command.body,
+            note: command.note ?? null,
             baseVersion: command.version,
             revision: { increment: 1 },
           },

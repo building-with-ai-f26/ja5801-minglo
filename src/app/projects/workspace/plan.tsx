@@ -585,6 +585,7 @@ export async function Team({
                       : member.contributor
                         ? "Contributor"
                         : "Reader"}
+                    {status === "INVITED" && " · Waiting for them to join"}
                     {member.account.agent?.participationPausedAt &&
                       status === "ACCEPTED" &&
                       " · Participation paused"}

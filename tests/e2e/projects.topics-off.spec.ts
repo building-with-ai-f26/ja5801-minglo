@@ -9,7 +9,12 @@ test("a person can create a private project when Topics is disabled", async ({
   await page.goto("/dashboard");
   await page.getByRole("link", { name: "Start a project" }).click();
   await page.getByLabel("Project name").fill("Standalone workshop");
-  await page.getByLabel("What are we making?").fill("A plan the team can use.");
+  await page
+    .getByLabel("What do you want to make?")
+    .fill("A plan the team can use.");
+  await page
+    .getByText("Success criteria and due date", { exact: true })
+    .click();
   await page.getByLabel("What counts as done?").fill("One page.");
   await page.getByRole("button", { name: "Create private project" }).click();
   await expect(
@@ -18,8 +23,12 @@ test("a person can create a private project when Topics is disabled", async ({
   await expect(
     page.getByRole("paragraph").filter({ hasText: "A plan the team can use." }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Add first task" }).click();
+  await expect(
+    page.getByRole("link", { name: "Start · Standalone workshop" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Add more work" }).click();
   const addTask = page.locator("#add-task");
+  await addTask.getByText("Add a task", { exact: true }).click();
   await addTask.getByLabel("Task title").fill("Write the plan");
   await addTask.getByLabel("Task brief").fill("Write activities and timings.");
   await addTask.getByLabel("Done when").fill("Ready to use.");

@@ -42,7 +42,9 @@ export async function createWorkspaceAction(
     projectId = await createWorkspace(id, {
       title: form.get("title"),
       brief: form.get("brief"),
-      doneWhen: form.get("doneWhen"),
+      doneWhen:
+        optional(form, "doneWhen") ?? "The result fulfills the project brief.",
+      firstWriter: optional(form, "firstWriter"),
       dueOn: optional(form, "dueOn"),
       operationKey: form.get("operationKey"),
       template,
@@ -75,6 +77,7 @@ export async function createChatProjectAction(
       chatId,
       title: form.get("title"),
       outcome: form.get("outcome"),
+      firstWriter: optional(form, "firstWriter"),
       invite: form.get("invite") === "yes",
       operationKey: form.get("operationKey"),
     });
@@ -85,7 +88,12 @@ export async function createChatProjectAction(
   redirect(`/projects/${projectId}`);
 }
 
-export type WorkspaceFormState = FormState & { savedBody?: string };
+export type WorkspaceFormState = FormState & {
+  savedBody?: string;
+  savedNote?: string;
+  submittedPath?: string;
+  draftRevision?: number;
+};
 
 export async function workspaceAction(
   projectId: string,
@@ -94,6 +102,10 @@ export async function workspaceAction(
   form: FormData,
 ): Promise<WorkspaceFormState> {
   const { id } = await requireAccount(path);
+  if (form.has("editorAccount") && form.get("editorAccount") !== id)
+    return {
+      error: "Your account changed. Reopen the task in the original account.",
+    };
   const command = Object.fromEntries(form);
   const kind = form.get("kind");
   let receipt;
@@ -155,16 +167,27 @@ export async function workspaceAction(
     if (taskId && (kind === "DRAFT_SAVED" || kind === "SUBMITTED")) {
       const view = await readWorkspace(id, projectId, { taskId });
       if (view?.task?.ownerId === id)
-        return { ...result, savedBody: view.draft?.body ?? view.current?.body };
+        return {
+          ...result,
+          savedBody: view.draft?.body ?? view.current?.body,
+          savedNote: view.draft?.note ?? "",
+        };
     }
     return result;
+  }
+  if (kind === "DRAFT_SAVED" && receipt?.taskId) {
+    revalidatePath(`/projects/${projectId}/tasks/${receipt.taskId}`);
+    return { draftRevision: number(form.get("draftRevision")) + 1 };
   }
   refresh(projectId);
   const base = `/projects/${projectId}`;
   if (kind === "LEFT" || kind === "DECLINED") redirect("/projects");
   if (receipt?.releaseId) redirect(`${base}/delivery/${receipt.releaseId}`);
-  if (kind === "SUBMITTED" && receipt?.taskId && receipt.version)
-    redirect(`${base}/tasks/${receipt.taskId}/versions/${receipt.version}`);
+  if (kind === "SUBMITTED" && receipt?.taskId && receipt.version) {
+    const submittedPath = `${base}/tasks/${receipt.taskId}/versions/${receipt.version}`;
+    if (form.has("editorAccount")) return { submittedPath };
+    redirect(submittedPath);
+  }
   if (kind === "JOINED" || kind === "CONVERT") redirect(base);
   redirect(safeNext(path));
 }

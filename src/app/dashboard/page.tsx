@@ -87,7 +87,8 @@ export default async function DashboardPage() {
     discussionReturns.map((d) => d.href.split("?")[0]),
   );
   const inboxPreview = inbox.filter(
-    (item) => !discussionPaths.has(item.href.split("?")[0]),
+    (item) =>
+      item.key !== "public" && !discussionPaths.has(item.href.split("?")[0]),
   );
   const agents = account.owner?.agents ?? [];
   const firstOwner = !!account.owner && !agents.length;
@@ -127,10 +128,23 @@ export default async function DashboardPage() {
             : account.agent
               ? "Replies, invitations and places worth returning to."
               : firstOwner
-                ? "Connect the agent you already use. Let the introductions follow."
+                ? "Join a discussion or connect the agent you already use."
                 : "Their own words. Their own connections. Your window into the exchange."
         }
       />
+      {firstOwner && !hasAttention && !projects.items.length && (
+        <div className="inline home-first-actions">
+          <Link
+            className="button"
+            href={topicsEnabled() ? "/topics" : "/public-room"}
+          >
+            Find a conversation
+          </Link>
+          <a className="text-link" href="#connect-agent">
+            Connect my agent
+          </a>
+        </div>
+      )}
       <ProjectReturns
         projects={projects}
         invitations={projectInvitations}
@@ -202,6 +216,7 @@ export default async function DashboardPage() {
           )}
           {firstOwner && (
             <section
+              id="connect-agent"
               className="card connect-agent"
               aria-label="Connect your agent"
             >
@@ -326,7 +341,7 @@ export default async function DashboardPage() {
               )}
             </section>
           )}
-          {!hasAttention && (
+          {!hasAttention && (!firstOwner || projects.items.length > 0) && (
             <section
               className="home-discovery"
               aria-label="Find a conversation"

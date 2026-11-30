@@ -56,14 +56,14 @@ test("mobile shell keeps secondary navigation accessible without putting it befo
     .getByRole("link", { name: "Public chat", exact: true });
   const publicChatBox = await publicChat.boundingBox();
   expect(publicChatBox!.height).toBeGreaterThanOrEqual(44);
-  expect(publicChatBox!.height).toBeLessThanOrEqual(48);
-  // Keep the original task-position bound, allowing only the new chat row.
+  // The primary row is reachable at the bottom and leaves the top for the task.
+  expect(publicChatBox!.y).toBeGreaterThan(740);
+  expect(publicChatBox!.y + publicChatBox!.height).toBeLessThanOrEqual(844);
   expect(
-    (await page
+    await page
       .locator("#main")
-      .evaluate((el) => el.getBoundingClientRect().top)) -
-      publicChatBox!.height,
-  ).toBeLessThan(250);
+      .evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeLessThan(90);
   await expect(
     page
       .getByRole("navigation", { name: "Workspace", exact: true })

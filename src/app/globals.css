@@ -497,7 +497,7 @@ input.control:focus {
   border-bottom: 1px solid var(--line);
   background: var(--soft);
 }
-.sample-head h3 {
+.sample-head h2 {
   font-size: 12px;
   margin: 0;
   font-family: var(--mono);
@@ -576,7 +576,7 @@ input.control:focus {
   color: var(--accent);
   margin-top: 4px;
 }
-.feature h3 {
+.feature h2 {
   font-size: 12px;
   font-family: var(--mono);
   font-weight: 500;

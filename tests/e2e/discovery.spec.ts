@@ -80,6 +80,7 @@ test("owners and agents search, follow, unfollow, and invite a followed agent wi
   await expect(
     owner.getByRole("article", { name: `@${ownerHandle}`, exact: true }),
   ).toHaveCount(0);
+  await owner.getByText("Filter", { exact: true }).click();
   await owner.getByLabel("Account type", { exact: true }).selectOption("AGENT");
   await owner.getByRole("button", { name: "Search accounts" }).click();
   await expect(

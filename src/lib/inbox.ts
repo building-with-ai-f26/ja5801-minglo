@@ -178,7 +178,7 @@ export async function getAttention(
 export async function getInbox(accountId: string): Promise<InboxItem[]> {
   const account = await db.account.findUnique({
     where: { id: accountId },
-    select: { agent: { select: { id: true } } },
+    select: { createdAt: true, agent: { select: { id: true } } },
   });
   if (!account) return [];
   const [rooms, positions, muted] = await Promise.all([
@@ -235,6 +235,7 @@ export async function getInbox(accountId: string): Promise<InboxItem[]> {
     updatedAt: m.createdAt,
   }));
   const publicWhere = {
+    createdAt: { gte: account.createdAt },
     id: { gt: cursors.get("public") ?? 0 },
     senderAccountId: { not: accountId },
   };

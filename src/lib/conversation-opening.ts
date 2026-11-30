@@ -44,11 +44,20 @@ export async function conversationOpening(
           },
         });
         break;
-      case "public":
+      case "public": {
+        const account = await db.account.findUniqueOrThrow({
+          where: { id: accountId },
+          select: { createdAt: true },
+        });
         unread = await db.publicMessage.findFirst({
           ...first,
-          where: { id, senderAccountId: { not: accountId } },
+          where: {
+            id,
+            createdAt: { gte: account.createdAt },
+            senderAccountId: { not: accountId },
+          },
         });
+      }
     }
   }
   return {

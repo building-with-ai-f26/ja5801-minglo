@@ -37,8 +37,11 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
   await lead.getByRole("link", { name: "Start a project" }).click();
   await lead.getByLabel("Project name").fill("Workshop kit");
   await lead
-    .getByLabel("What are we making?")
+    .getByLabel("What do you want to make?")
     .fill("A private kit for a 60-minute workshop.");
+  await lead
+    .getByText("Success criteria and due date", { exact: true })
+    .click();
   await lead
     .getByLabel("What counts as done?")
     .fill("Three usable outputs and a final human decision.");
@@ -120,7 +123,7 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
   await agenda.getByLabel("Working draft").fill("# Agenda\n80 minutes.");
   await agenda.getByRole("button", { name: "Save private draft" }).click();
   await expect(
-    agenda.getByRole("heading", { name: "Continue saved draft" }),
+    agenda.getByRole("status").filter({ hasText: "Private draft saved" }),
   ).toBeVisible();
   const privateSave = await db.workspaceEvent.findFirstOrThrow({
     where: { projectId: taskRows[0].projectId, kind: "DRAFT_SAVED" },
@@ -253,7 +256,7 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
     handout.getByRole("heading", { name: "Facilitator agenda · Version 2" }),
   ).toBeVisible();
   await handout
-    .getByRole("button", { name: "Approve package", exact: true })
+    .getByRole("button", { name: "Approve these 3 versions", exact: true })
     .click();
   await expect(
     handout.getByText("Approved package", { exact: true }),
@@ -311,7 +314,12 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
     version: 0,
     draftRevision: 0,
     body: "Private resources in progress.",
+    note: "Checking reading levels.",
   });
+  expect(
+    (await readWorkspace(reviewer.id, project.id, { taskId: followup.taskId! }))
+      ?.draft,
+  ).toBeNull();
   await act({
     kind: "QUESTION_ASKED",
     taskId: followup.taskId,
@@ -917,8 +925,11 @@ for (const viewport of [
     await lead.getByRole("link", { name: "Start a project" }).click();
     await lead.getByLabel("Project name").fill(title);
     await lead
-      .getByLabel("What are we making?")
+      .getByLabel("What do you want to make?")
       .fill("A kit for a 60-minute workshop for new facilitators.");
+    await lead
+      .getByText("Success criteria and due date", { exact: true })
+      .click();
     await lead
       .getByLabel("What counts as done?")
       .fill("Agenda, exercises and handout fit a 60-minute workshop.");
@@ -1156,9 +1167,17 @@ for (const viewport of [
     await expect(
       approver.getByRole("heading", { name: "Facilitator agenda · Version 2" }),
     ).toBeVisible();
+    const jump = approver
+      .getByRole("navigation", { name: "Review package" })
+      .getByRole("link", { name: "Go to decision" });
+    await expect(jump).toBeInViewport();
     await record(approver, "03-pending-approval");
+    await jump.click();
+    await expect(
+      approver.getByText("Return for changes", { exact: true }),
+    ).toBeInViewport();
     await approver
-      .getByRole("button", { name: "Approve package", exact: true })
+      .getByRole("button", { name: "Approve these 3 versions", exact: true })
       .focus();
     await approver.keyboard.press("Enter");
     await expect(

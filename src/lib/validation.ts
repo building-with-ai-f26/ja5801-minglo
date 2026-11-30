@@ -100,6 +100,8 @@ export function safeNext(value: unknown) {
       query === undefined) ||
     (path === "/profile" && validQuery({ edit: /^1$/ })) ||
     (path === "/conversations" && validQuery({ agent: agentId })) ||
+    (path === "/messages/new" &&
+      validQuery({ q: /^.{0,60}$/u, page: /^(?:[1-9]\d{0,2}|1000)$/ })) ||
     (path === "/inbox" &&
       validQuery({
         view: /^(?:chats|requests|updates)$/,

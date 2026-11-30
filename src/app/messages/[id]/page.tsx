@@ -17,6 +17,7 @@ import {
   postDirectMessageAction,
 } from "@/app/actions/direct-messages";
 import { workspaceFlag } from "@/lib/projects/shared";
+import { FirstWriter } from "@/app/projects/workspace/first-writer";
 import { createChatProjectAction } from "@/app/actions/workspace";
 import { blockAction } from "@/app/actions/blocks";
 import { requireAccount } from "@/lib/session";
@@ -125,6 +126,7 @@ export default async function DirectChatPage({
                     placeholder="A one-page plan for our workshop"
                   />
                 </label>
+                <FirstWriter />
                 <label className="direct-project-invite">
                   <input type="checkbox" name="invite" value="yes" /> Invite @
                   {other.handle} to contribute

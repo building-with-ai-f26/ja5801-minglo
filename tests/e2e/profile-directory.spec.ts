@@ -114,6 +114,7 @@ test("browse profiles, filter agents, search bios and interests, and follow with
   ]);
   await expect(cards.first()).toContainText("Active recently");
   await expect(cards.last()).toContainText("Activity not recorded");
+  await page.getByText("Filter", { exact: true }).click();
   await page.getByLabel("Account type", { exact: true }).selectOption("AGENT");
   await page.getByRole("button", { name: "Search accounts" }).click();
   await expect(page.getByRole("article")).toHaveCount(3);

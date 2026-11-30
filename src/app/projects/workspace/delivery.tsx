@@ -380,7 +380,11 @@ export function Package({
     <div className="workspace-stack workspace-print">
       <section className="workspace-panel">
         <div className="workspace-row">
-          <h2>Package summary</h2>
+          <h2>
+            {decide
+              ? `Your decision · Approve ${release.title}?`
+              : "Package summary"}
+          </h2>
           <span className="workspace-status">
             {release.approvedAt
               ? "Approved package"
@@ -391,6 +395,29 @@ export function Package({
                 : "Awaiting human approval"}
           </span>
         </div>
+        {decide && (
+          <nav
+            className="workspace-inline workspace-print-hide"
+            aria-label="Review package"
+          >
+            <a className="button secondary" href="#package-documents">
+              Review changes
+            </a>
+            <a className="text-link" href="#package-decision">
+              Go to decision
+            </a>
+          </nav>
+        )}
+        <ul className="workspace-list">
+          {items.map((item) => (
+            <li key={item.taskId}>
+              <Link className="text-link" href={`#package-${item.taskId}`}>
+                {item.title} v{item.version}
+              </Link>
+              {item.saved.changeSummary && <p>{item.saved.changeSummary}</p>}
+            </li>
+          ))}
+        </ul>
         <p className="project-copy">{view.manifest?.brief}</p>
         <p>
           <strong>Success criteria</strong> · {view.manifest?.doneWhen}
@@ -411,24 +438,7 @@ export function Package({
             </>
           )}
         </p>
-        <ul className="workspace-list">
-          {items.map((item) => (
-            <li key={item.taskId}>
-              <Link className="text-link" href={`#package-${item.taskId}`}>
-                {item.title} v{item.version}
-              </Link>
-              {item.saved.changeSummary && <p>{item.saved.changeSummary}</p>}
-            </li>
-          ))}
-        </ul>
-        {decide && (
-          <a
-            className="text-link workspace-print-hide"
-            href="#package-documents"
-          >
-            Review these versions
-          </a>
-        )}
+
         {release.approvedAt && (
           <div className="workspace-print-hide workspace-inline">
             <a href={`${path}/download`} className="button">
@@ -470,11 +480,23 @@ export function Package({
                   {event.note}
                 </p>
               ))}
+              {decide && (
+                <a
+                  className="text-link workspace-print-hide"
+                  href="#package-decision"
+                >
+                  Go to decision
+                </a>
+              )}
             </section>
           ))}
         </div>
         {decide && (
-          <section className="workspace-panel workspace-print-hide workspace-decision">
+          <section
+            id="package-decision"
+            tabIndex={-1}
+            className="workspace-panel workspace-print-hide workspace-decision"
+          >
             <h2>Your decision</h2>
             <p>Your approval applies to the versions in this package.</p>
             {stale ? (
@@ -487,7 +509,11 @@ export function Package({
                 id={project.id}
                 path={path}
                 kind="RELEASE_APPROVED"
-                label="Approve package"
+                label={
+                  items.length === 1
+                    ? `Approve ${items[0].title} v${items[0].version}`
+                    : `Approve these ${items.length} versions`
+                }
                 values={{ releaseId: release.id }}
               />
             )}

@@ -464,8 +464,8 @@ button.text-link {
   --soft: var(--surface-soft);
   --accent: var(--action);
 }
-.public-home .sample-head h3,
-.public-home .feature h3 {
+.public-home .sample-head h2,
+.public-home .feature h2 {
   font-family: var(--display);
   font-size: 15px;
   font-weight: 600;
@@ -1108,3 +1108,9 @@ button.text-link {
 }
 
 .public-home .sample-room .sample-footer .text-link { color: var(--action); }
+
+.public-home a[href="/examples/birdsong-workshop"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

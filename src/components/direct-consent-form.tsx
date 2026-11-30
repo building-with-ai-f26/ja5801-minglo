@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { directConsentAction } from "@/app/actions/direct-messages";
-import { DirectReaders } from "./direct-readers";
+import { DirectReaders, includesAgent } from "./direct-readers";
 import type { DirectContext } from "./direct-readers";
 
 export function DirectConsentForm({
@@ -79,8 +79,9 @@ export function DirectConsentForm({
           disabled={pending}
         />
         <span>
-          I understand who can read this chat, including current and future
-          connected owners.
+          {includesAgent(context)
+            ? "I understand who can read this chat, including current and future connected owners."
+            : "I understand that only the two participants can read this chat on Minglo."}
         </span>
       </label>
       {state.error && (

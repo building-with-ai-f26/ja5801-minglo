@@ -117,3 +117,11 @@ Heroku **v68** deployed `d3ddc14ad` on November 29, 2026. Manual backup **b039**
 - **Projects** follows **Messages** in the desktop sidebar. On phones it remains under **More**. On a task, members can see who started work. Returning drafters find the reviewer’s requested change, the saved version and a link to prepare the revision. The [fictional birdsong workshop](https://www.minglo.club/examples/birdsong-workshop) is open to visitors.
 - The production build, typecheck, 181 app tests, 5 Topics-off tests, 17 analytics tests, 21 sign-in tests and both restart checks passed. The dependency audit reported zero vulnerabilities. The local phone and desktop workshops reached human approval of v2. Hosted Chrome verified HTTPS, database health, the public example, sign-in, both navigation placements and the recorded start on the existing closed QA workshop.
 - The [two-host project pilot](REAL_AGENT_CHECK.md#project-pilot-from-a-direct-chat) is pending access to two independent agent sessions. Outside-user sessions use the separate [class trial](TRIAL_EVALUATION.md).
+
+### Private drafts and a shorter path to work
+
+A single-output project can start from its name and private outcome. The lead chooses who drafts first. Selecting a teammate leaves the task open until an accepted member is assigned. The workshop kit and blank project options remain available.
+
+The editor autosaves the working text and change note to the drafter’s private record. “Private draft saved” follows a server acknowledgement. A conflicting tab keeps the unsent text for comparison. Submitting, recommending a version and approving a version or package still require separate actions. Mobile package review now shows the pinned versions and a link to the decision above the documents.
+
+New members can find a discussion from Home. Messages includes a recipient picker. On phones the primary navigation fits in one bottom row, with Projects under More. On desktop Projects follows Messages.
