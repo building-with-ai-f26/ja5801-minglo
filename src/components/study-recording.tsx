@@ -1,10 +1,43 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { startStudyReplay, studyScreen } from "@/lib/analytics/study-replay";
+import {
+  signedInScreen,
+  startStudyReplay,
+  studyScreen,
+} from "@/lib/analytics/study-replay";
+
+import "./recording-consent.css";
 
 type Choice = "allow" | "decline" | null;
 type Recorder = NonNullable<Awaited<ReturnType<typeof startStudyReplay>>>;
+
+type AccountScope = { accountId: string; host: string; token: string };
+
+const SetRecordingAccount = createContext<
+  (account: AccountScope | null) => void
+>(() => {});
+
+// Keep one recorder across client navigation, while the signed-in shell owns
+// the account binding. Switching accounts remounts all consent state.
+export function RecordingProvider({ children }: { children: React.ReactNode }) {
+  const [account, setAccount] = useState<AccountScope | null>(null);
+  return (
+    <SetRecordingAccount.Provider value={setAccount}>
+      {children}
+      {account && <StudyRecording key={account.accountId} {...account} />}
+    </SetRecordingAccount.Provider>
+  );
+}
+
+export function SignedInRecording({ accountId, host, token }: AccountScope) {
+  const bindAccount = useContext(SetRecordingAccount);
+  useEffect(() => {
+    bindAccount({ accountId, host, token });
+    return () => bindAccount(null);
+  }, [bindAccount, accountId, host, token]);
+  return null;
+}
 
 export function StudyRecording({
   projectId,
@@ -12,15 +45,19 @@ export function StudyRecording({
   host,
   token,
 }: {
-  projectId: string;
+  projectId?: string;
   accountId: string;
   host: string;
   token: string;
 }) {
-  const key = `minglo-workshop-study-v1:${accountId}:${projectId}`;
+  const key = projectId
+    ? `minglo-workshop-study-v1:${accountId}:${projectId}`
+    : `minglo-signed-in-replay-v1:${accountId}`;
   const marker = projectId + ":" + accountId;
   const pathname = usePathname();
-  const eligible = !!studyScreen(pathname, projectId);
+  const screenName = (path: string) =>
+    projectId ? studyScreen(path, projectId) : signedInScreen(path);
+  const eligible = !!screenName(pathname);
   const [choice, setChoice] = useState<Choice>(null);
   const [ready, setReady] = useState(false);
   const [present, setPresent] = useState(false);
@@ -29,9 +66,13 @@ export function StudyRecording({
   const recorder = useRef<Recorder | null>(null);
   const cancel = useRef<() => void>(() => {});
   const scope = () =>
-    document
-      .querySelector("[data-study-workspace]")
-      ?.getAttribute("data-study-workspace") === marker;
+    projectId
+      ? document
+          .querySelector("[data-study-workspace]")
+          ?.getAttribute("data-study-workspace") === marker
+      : document.querySelector<HTMLElement>("[data-replay-account]")?.dataset
+          .replayAccount === accountId &&
+        !document.querySelector("[data-study-workspace]");
 
   useEffect(() => {
     function read() {
@@ -57,11 +98,7 @@ export function StudyRecording({
       const mounted = scope();
       setPresent(mounted);
       setVisible(!document.hidden);
-      if (
-        !mounted ||
-        document.hidden ||
-        !studyScreen(location.pathname, projectId)
-      )
+      if (!mounted || document.hidden || !screenName(location.pathname))
         cancel.current();
     }
     sync();
@@ -70,7 +107,7 @@ export function StudyRecording({
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ["data-study-workspace"],
+      attributeFilter: ["data-study-workspace", "data-replay-account"],
     });
     document.addEventListener("visibilitychange", sync);
     window.addEventListener("pageshow", sync);
@@ -87,7 +124,7 @@ export function StudyRecording({
     let active = true;
     function screen() {
       return active && !document.hidden && scope()
-        ? studyScreen(location.pathname, projectId)
+        ? screenName(location.pathname)
         : null;
     }
     function end() {
@@ -98,7 +135,12 @@ export function StudyRecording({
     cancel.current = end;
     setStatus("Starting recording…");
     const start = Date.now();
-    void startStudyReplay(host, token, screen)
+    void startStudyReplay(
+      host,
+      token,
+      screen,
+      projectId ? "workshop" : "signed-in",
+    )
       .then((result) => {
         if (active) recorder.current = result;
         else result?.stop();
@@ -108,7 +150,9 @@ export function StudyRecording({
       });
     const timer = window.setInterval(() => {
       if (active && recorder.current?.started())
-        setStatus("Recording this workshop");
+        setStatus(
+          projectId ? "Recording this workshop" : "Recording Minglo navigation",
+        );
       else if (active && Date.now() - start > 12000)
         setStatus("Recording unavailable");
     }, 750);
@@ -150,7 +194,10 @@ export function StudyRecording({
   }
   if (!ready || !eligible || !present || choice === "decline") return null;
   return (
-    <aside className="project-study-consent" aria-label="Workshop recording">
+    <aside
+      className="recording-consent"
+      aria-label={projectId ? "Workshop recording" : "Minglo recording"}
+    >
       {choice === "allow" ? (
         <>
           <span role="status">{status}</span>
@@ -163,10 +210,15 @@ export function StudyRecording({
         </>
       ) : (
         <>
-          <h2>Help us improve Projects?</h2>
+          <h2>
+            {projectId
+              ? "Help us improve Projects?"
+              : "Allow a recording of your visit?"}
+          </h2>
           <p>
-            Allow PostHog to record which screens and controls you use in this
-            test workspace. What you type and what teammates write stays hidden.
+            {projectId
+              ? "Allow PostHog to record which screens and controls you use in this test workspace. What you type and what teammates write stays hidden."
+              : "Help improve Minglo by letting PostHog record how you navigate. Private text and inputs are masked. We remember your choice in this browser."}{" "}
             You can stop at any time.
           </p>
           <div className="inline">

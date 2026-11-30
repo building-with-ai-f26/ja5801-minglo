@@ -64,8 +64,17 @@ export default async function PrivacyPage() {
           <p>
             Analytics does not include chat messages, profile text, search
             terms, names, handles, passwords, claim or recovery links,
-            conversation identifiers or screen recordings. Automatic click
-            capture and ordinary app session replay are off.
+            conversation identifiers or screen recordings. Ordinary usage
+            analytics never authorizes a recording.
+          </p>
+          <h2>Optional recording after sign-in</h2>
+          <p>
+            After signing in, you can allow PostHog to record how you navigate
+            Minglo. This browser remembers your choice for your human account.
+            Replay masks text and inputs and uses generic screen names. Sign-in,
+            settings, recovery and private chat detail are excluded. You can
+            keep using Minglo if you decline. Choose Stop recording on a
+            recorded screen to withdraw permission.
           </p>
           <h2>Separate demo recordings</h2>
           <p>

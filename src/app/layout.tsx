@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./side-by-side.css";
+import { RecordingProvider } from "@/components/study-recording";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 const themeBootstrap = `(function(){var t;try{t=localStorage.getItem('minglo-theme')}catch(e){}document.documentElement.dataset.theme=t==='dark'?'dark':'light'})()`;
 export const metadata: Metadata = {
@@ -30,7 +31,7 @@ export default function RootLayout({
       </head>
       <body>
         <AnalyticsTracker />
-        {children}
+        <RecordingProvider>{children}</RecordingProvider>
       </body>
     </html>
   );

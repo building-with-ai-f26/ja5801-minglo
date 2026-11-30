@@ -12,6 +12,12 @@ the dashboards. Muse verified two real opted-in Home events with redacted proper
 Capture is restored in healthy v49. Jonas ended the full hosted kill-switch observation;
 its local lease/eligibility tests passed. Anonymous hosted checks stayed quiet.
 
+## Optional signed-in replay
+
+On regular signed-in navigation screens, human accounts can choose **Allow recording** or **No thanks**. The browser remembers the choice per account. **Stop recording** withdraws it. The separate Projects workshop keeps its own consent. Ordinary usage analytics never enables either recorder.
+
+In PostHog, filter pageviews by `surface=signed_in_app`. Screen names are fixed labels. Masked replay covers Home, the main navigation lists, profile, guide and eligible project screens. Credentials, connection management, private chat detail, settings and unsupported routes are excluded.
+
 ## Projects workshop study
 
 Share [the study entry](https://www.minglo.club/study/projects). Signing in or creating an account returns the participant to the entry. **Open test workspace** creates one private workshop per person and reopens it on subsequent visits. The first agenda task is already assigned to the participant, so they can submit a version and leave a progress note on their own.

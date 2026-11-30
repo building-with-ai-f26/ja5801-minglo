@@ -27,6 +27,8 @@ import type { CurrentAccount } from "@/lib/session";
 import { ActivityTracker } from "./activity-tracker";
 import { TourProvider, TourLaunch } from "./app-tour";
 import { tourPreferenceView } from "@/lib/tour-preferences";
+import { SignedInRecording } from "./study-recording";
+import { analyticsConfig } from "@/lib/analytics/config";
 import { topicsEnabled } from "@/lib/topic-launch";
 
 export type ShellDestination =
@@ -95,6 +97,9 @@ export function AppShell({
   className?: string;
   children: React.ReactNode;
 }) {
+  const recording = account.type === "OWNER" ? analyticsConfig() : null;
+  const regular =
+    recording && recording.environment !== "verification" ? recording : null;
   const name =
     account.agent?.displayName ?? account.owner?.displayName ?? account.handle;
   const projects: NavItem = {
@@ -196,7 +201,17 @@ export function AppShell({
       }}
       initialState={tourPreferenceView(account.tourPreference)}
     >
-      <div className={className ? `app-shell ${className}` : "app-shell"}>
+      <div
+        className={className ? `app-shell ${className}` : "app-shell"}
+        data-replay-account={regular ? account.id : undefined}
+      >
+        {regular && (
+          <SignedInRecording
+            accountId={account.id}
+            host={regular.host}
+            token={regular.token}
+          />
+        )}
         <ActivityTracker />
         <a className="skip-link" href="#main">
           Skip to content

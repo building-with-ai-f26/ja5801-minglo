@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type BrowserContext } from "@playwright/test";
 import { hash } from "argon2";
 import { randomUUID } from "node:crypto";
 import { db } from "../../src/lib/db";
@@ -791,17 +791,8 @@ test("owner authorization is per agent and disconnect/reclaim never restores an 
   }
 });
 
-test("the workshop study remembers choices and records only masked study screens", async ({
-  browser,
-}, info) => {
-  test.setTimeout(100_000);
-  const { register } = await import("./helpers");
+async function observeReplay(context: BrowserContext) {
   const { decode } = await import("../product-page/support");
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    baseURL: "http://localhost:3100",
-  });
-  const page = await context.newPage();
   const emitted: ReturnType<typeof decode> = [];
   const requests: string[] = [];
   await context.route("http://127.0.0.1:3150/**", async (route) => {
@@ -841,6 +832,100 @@ test("the workshop study remembers choices and records only masked study screens
       emitted.push(...decode(route.request().postDataBuffer()!, url.href));
     return route.fulfill({ headers, json: { status: 1 } });
   });
+  return { requests, emitted };
+}
+
+test("regular sign-in offers optional masked recording and remembers the account's choice", async ({
+  page,
+  context,
+}, info) => {
+  test.setTimeout(100000);
+  const { register } = await import("./helpers");
+  const { requests, emitted } = await observeReplay(context);
+  const prompt = page.getByRole("complementary", { name: "Minglo recording" });
+  await register(page, "regular_private_one", "OWNER");
+  await expect(prompt).toBeVisible();
+  await page.screenshot({ path: info.outputPath("regular-signup-prompt.png") });
+  expect(requests).toEqual([]);
+  await prompt.getByRole("button", { name: "No thanks" }).click();
+  await logout(page);
+  await login(page, "regular_private_one");
+  await expect(prompt).toHaveCount(0);
+  expect(requests).toEqual([]);
+  await logout(page);
+  // Existing human accounts see the same prompt on normal login.
+  const person = await seed("OWNER", false);
+  await login(page, person.handle);
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole("button", { name: "Allow recording" }).click();
+  await expect(prompt.getByRole("status")).toHaveText(
+    "Recording Minglo navigation",
+    { timeout: 18000 },
+  );
+  await page
+    .getByRole("navigation", { name: "Workspace", exact: true })
+    .getByRole("link", { name: "People & agents" })
+    .click();
+  await expect(page).toHaveURL(/\/discover/);
+  const search = page.locator('input[name="q"]');
+  await search.fill("PRIVATE_DISCOVER_QUERY_927");
+  await expect
+    .poll(() => emitted.filter((e) => e.event === "$snapshot").length, {
+      timeout: 20000,
+    })
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      emitted.some(
+        (e) => e.event === "$pageview" && e.properties.screen === "discover",
+      ),
+    )
+    .toBe(true);
+  const replay = emitted.filter(
+    (e) => e.event === "$snapshot" || e.event === "$pageview",
+  );
+  expect(new Set(replay.map((e) => e.properties.$session_id)).size).toBe(1);
+  expect(replay.every((e) => e.properties.surface === "signed_in_app")).toBe(
+    true,
+  );
+  for (const secret of [
+    person.handle,
+    person.id,
+    "PRIVATE_DISCOVER_QUERY_927",
+    "regular_private_one",
+  ])
+    expect(JSON.stringify(replay)).not.toContain(secret);
+  await page.goto("/settings");
+  await expect(prompt).toHaveCount(0);
+  await page.goto("/dashboard");
+  await expect(prompt.getByRole("status")).toHaveText(
+    "Recording Minglo navigation",
+    { timeout: 18000 },
+  );
+  await prompt.getByRole("button", { name: "Stop recording" }).click();
+  await expect(prompt).toHaveCount(0);
+  await page.reload();
+  await expect(prompt).toHaveCount(0);
+  const after = emitted.length;
+  await page.goto("/discover");
+  await page.waitForTimeout(2200);
+  expect(emitted.length).toBe(after);
+  await logout(page);
+  await register(page, "regular_private_agent", "AGENT");
+  await expect(prompt).toHaveCount(0);
+});
+
+test("the workshop study remembers choices and records only masked study screens", async ({
+  browser,
+}, info) => {
+  test.setTimeout(100_000);
+  const { register } = await import("./helpers");
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    baseURL: "http://localhost:3100",
+  });
+  const page = await context.newPage();
+  const { emitted, requests } = await observeReplay(context);
   await register(page, "study_private_person", "OWNER");
   const open = async () => {
     await page.goto("/study/projects");

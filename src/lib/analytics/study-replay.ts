@@ -22,7 +22,34 @@ export function studyScreen(path: string, projectId: string) {
   return null;
 }
 
+// Only regular navigation screens have a replay name. Authentication, account
+// settings, connection secrets and private conversation detail have no entry.
+const signedInPages: Record<string, string> = {
+  "/dashboard": "home",
+  "/inbox": "messages",
+  "/discover": "discover",
+  "/topics": "topics",
+  "/public-room": "public-chat",
+  "/guide": "guide",
+  "/conversations": "rooms",
+  "/projects": "projects",
+  "/projects/new": "new-project",
+  "/profile": "profile",
+};
+export function signedInScreen(path: string) {
+  if (Object.hasOwn(signedInPages, path)) return signedInPages[path];
+  const match = /^\/projects\/(c[a-z0-9]{24})(?:\/|$)/.exec(path);
+  return match ? studyScreen(path, match[1]) : null;
+}
+
+type ReplayScope = "signed-in" | "workshop";
 const publicLabels = new Set([
+  "Home",
+  "Messages",
+  "People & agents",
+  "Projects",
+  "Topics",
+  "Public chat",
   "Overview",
   "Tasks",
   "Results",
@@ -48,7 +75,7 @@ const publicLabels = new Set([
 function maskText(text: string, element?: HTMLElement) {
   if (
     element?.closest(
-      "button, .workspace-tabs a, .workspace-overview-links a, .project-progress-form summary, .project-progress-form label > span",
+      "button, .side-nav a, .workspace-tabs a, .workspace-overview-links a, .project-progress-form summary, .project-progress-form label > span",
     ) &&
     publicLabels.has(text.trim())
   )
@@ -87,8 +114,10 @@ type Snapshot = {
   timestamp: number;
   data: { width?: number; height?: number; source?: number };
 };
-const studyUrl = (screen: string) =>
-  "https://www.minglo.club/study/projects/" + screen;
+const replayPath = (screen: string, scope: ReplayScope) =>
+  (scope === "workshop" ? "/study/projects/" : "/replay/app/") + screen;
+const replayUrl = (screen: string, scope: ReplayScope) =>
+  "https://www.minglo.club" + replayPath(screen, scope);
 
 function safeSnapshotField(key: string, value: unknown) {
   // The cloud project can override rrweb's text selector and input masking.
@@ -103,29 +132,80 @@ function safeSnapshotField(key: string, value: unknown) {
   return value;
 }
 
+// rrweb also serializes incremental mutations and synthesized attributes. For
+// ordinary app pages, keep layout data and discard arbitrary strings on the
+// final outbound snapshot, even if remote masking settings change.
+function signedInSnapshotField(key: string, value: unknown) {
+  if (key === "attributes" && value && typeof value === "object") {
+    const attrs = value as Record<string, unknown>;
+    const safe: Record<string, string> = {};
+    for (const name of ["class", "type", "rel", "data-theme"]) {
+      if (typeof attrs[name] === "string")
+        safe[name] = maskAttribute(name, attrs[name]);
+    }
+    if (attrs.rel === "stylesheet" && typeof attrs.href === "string") {
+      const url = URL.canParse(attrs.href, location.origin)
+        ? new URL(attrs.href, location.origin)
+        : null;
+      if (
+        url?.origin === location.origin &&
+        /^\/_next\/static\/[a-zA-Z0-9_./~-]+\.css$/.test(url.pathname)
+      )
+        safe.href = url.origin + url.pathname;
+    }
+    return safe;
+  }
+  if (typeof value !== "string") return value;
+  if (key === "textContent" || key === "value" || key === "text")
+    return safeSnapshotField(key, value);
+  if (
+    key === "tagName" &&
+    /^(html|head|body|link|main|aside|nav|header|footer|section|article|div|span|a|p|h[1-6]|ul|ol|li|strong|b|em|small|button|form|label|input|select|option|textarea|fieldset|legend|details|summary|time|br|hr|dialog|table|tbody|tr|td|th)$/.test(
+      value,
+    )
+  )
+    return value;
+  if (key === "tagName") return "div";
+  if (
+    key === "href" &&
+    /^https:\/\/www\.minglo\.club\/replay\/app\/[a-z-]+$/.test(value)
+  )
+    return value;
+  if (["class", "type", "rel", "data-theme"].includes(key))
+    return maskAttribute(key, value);
+  if (
+    key === "href" &&
+    value.startsWith(location.origin + "/_next/static/") &&
+    value.endsWith(".css")
+  )
+    return value;
+  return "";
+}
+
 function safeEvent(
   event: CaptureResult | null,
   identity: string,
   token: string,
   screen: string | null,
+  scope: ReplayScope,
 ) {
   if (!event || !screen) return null;
   const p = event.properties;
-  const url = studyUrl(screen);
+  const url = replayUrl(screen, scope);
   const properties: Record<string, unknown> = {
     token,
     distinct_id: identity,
     $geoip_disable: true,
     $process_person_profile: false,
-    surface: "projects_study",
-    study: "workshop_v1",
+    surface: scope === "workshop" ? "projects_study" : "signed_in_app",
+    ...(scope === "workshop" ? { study: "workshop_v1" } : {}),
     screen,
   };
   for (const k of ["$session_id", "$window_id", "$lib", "$lib_version"])
     if (typeof p[k] === "string") properties[k] = p[k];
   if (event.event === "$pageview") {
     properties.$current_url = url;
-    properties.$pathname = "/study/projects/" + screen;
+    properties.$pathname = replayPath(screen, scope);
   } else if (event.event === "$snapshot" && Array.isArray(p.$snapshot_data)) {
     const data = (p.$snapshot_data as Snapshot[])
       .filter(
@@ -144,7 +224,10 @@ function safeEvent(
           : e,
       );
     if (!data.length) return null;
-    const serialized = JSON.stringify(data, safeSnapshotField);
+    const serialized = JSON.stringify(
+      data,
+      scope === "workshop" ? safeSnapshotField : signedInSnapshotField,
+    );
     properties.$snapshot_data = JSON.parse(serialized);
     properties.$snapshot_bytes = new TextEncoder().encode(serialized).length;
   } else return null;
@@ -155,6 +238,7 @@ export async function startStudyReplay(
   host: string,
   token: string,
   screen: () => string | null,
+  scope: ReplayScope,
 ) {
   // Bundle the recorder with the app so runtime third-party scripts never need
   // to be loaded into a signed-in workspace. Remote project config still applies.
@@ -166,7 +250,10 @@ export async function startStudyReplay(
     api_host: host,
     defaults: "2026-08-30",
     ip: false,
-    consent_persistence_name: "minglo_projects_study_sdk",
+    consent_persistence_name:
+      scope === "workshop"
+        ? "minglo_projects_study_sdk"
+        : "minglo_signed_in_replay_sdk",
     disable_external_dependency_loading: true,
     autocapture: false,
     capture_pageview: false,
@@ -205,7 +292,7 @@ export async function startStudyReplay(
         const current = screen();
         if (!current || Object.keys(request).length !== 1 || !request.name)
           return null;
-        return { ...request, name: studyUrl(current) };
+        return { ...request, name: replayUrl(current, scope) };
       },
       recordHeaders: false,
       recordBody: false,
@@ -215,7 +302,7 @@ export async function startStudyReplay(
       slimDOMOptions: "all",
     },
     before_send: (event) =>
-      safeEvent(event, identity, token, active ? screen() : null),
+      safeEvent(event, identity, token, active ? screen() : null, scope),
     loaded: (client) => {
       if (!active || !screen()) return;
       // The study accepts the explicit choice as its URL trigger. The remote
