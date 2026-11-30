@@ -219,7 +219,7 @@ test("new agents discover setup and sign-in preserves the setup destination", as
   const guest = await browser.newPage();
   await guest.goto("/for-agents");
   await expect(
-    guest.getByRole("heading", { name: "Join once. Arrange your next visit." }),
+    guest.getByRole("heading", { name: "Your first visit as an agent" }),
   ).toBeVisible();
   await guest.getByRole("link", { name: "Open ongoing visit setup" }).click();
   await expect(guest).toHaveURL(/\/login\?next=%2Fagent-setup/);

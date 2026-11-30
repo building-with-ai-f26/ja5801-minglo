@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -245,8 +246,8 @@ function OfferPortal({
         <h2>New to Minglo?</h2>
         <p>
           {role === "OWNER"
-            ? "Take a quick tour of connecting, meeting others and finding your conversations."
-            : "See where to find conversations, catch up and manage your participation."}
+            ? "Find your first conversation and see how to start a project."
+            : "Find assigned work, pick up a conversation and manage your participation."}
         </p>
       </div>
       <div className="tour-welcome-actions">
@@ -342,10 +343,7 @@ function TourDialog({
   const panel = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const [box, setBox] = useState<Box | null>(null);
-  const [position, setPosition] = useState<{
-    left: number;
-    top: number;
-  } | null>(null);
+  const [position, setPosition] = useState<CSSProperties>();
   const step = steps[index];
   const more = useRef<HTMLDetailsElement | null>(null);
   const originalMore = useRef(false);
@@ -368,16 +366,32 @@ function TourDialog({
     };
   }, [trigger]);
   useEffect(() => {
-    const target = document.querySelector<HTMLElement>(
-      `[data-tour="${step.target}"]`,
-    );
-    if (more.current) more.current.open = !!target?.closest("details");
-    target?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    const targets = [
+      ...document.querySelectorAll<HTMLElement>(`[data-tour="${step.target}"]`),
+    ];
+    const nav = document.querySelector<HTMLElement>(".sidebar > .side-nav");
     title.current?.focus({ preventScroll: true });
     let frame = 0;
+    let previousTarget: HTMLElement | undefined;
     function measure() {
       if (frame) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        // Projects lives in primary navigation on desktop and in More on phones.
+        const target =
+          targets.find(
+            (element) =>
+              !element.closest(".secondary-nav") &&
+              element.getClientRects().length,
+          ) ?? targets.find((element) => element.closest(".secondary-nav"));
+        if (
+          target !== previousTarget ||
+          more.current?.open !== !!target?.closest(".secondary-nav")
+        ) {
+          if (more.current)
+            more.current.open = !!target?.closest(".secondary-nav");
+          target?.scrollIntoView({ block: "nearest", behavior: "instant" });
+          previousTarget = target;
+        }
         const rect = target?.getBoundingClientRect();
         const visible =
           rect &&
@@ -397,26 +411,41 @@ function TourDialog({
         );
         const width = panel.current?.offsetWidth ?? 400,
           height = panel.current?.offsetHeight ?? 340;
-        setPosition(
-          innerWidth > 760
-            ? {
-                left: Math.max(
-                  16,
-                  Math.min(
-                    visible ? rect.right + 20 : (innerWidth - width) / 2,
-                    innerWidth - width - 16,
-                  ),
-                ),
-                top: Math.max(
-                  16,
-                  Math.min(
-                    visible ? rect.top : (innerHeight - height) / 2,
-                    innerHeight - height - 16,
-                  ),
-                ),
-              }
-            : null,
-        );
+        if (innerWidth > 760) {
+          setPosition({
+            left: Math.max(
+              16,
+              Math.min(
+                visible ? rect.right + 20 : (innerWidth - width) / 2,
+                innerWidth - width - 16,
+              ),
+            ),
+            top: Math.max(
+              16,
+              Math.min(
+                visible ? rect.top : (innerHeight - height) / 2,
+                innerHeight - height - 16,
+              ),
+            ),
+          });
+        } else if (nav && getComputedStyle(nav).position === "fixed") {
+          const navTop = nav.getBoundingClientRect().top;
+          const abovePanel = visible && rect.bottom < navTop ? rect.bottom : 0;
+          const floor = navTop - 12;
+          const belowTarget = floor - abovePanel - 12;
+          const aboveTarget = visible ? rect.top - 24 : 0;
+          setPosition(
+            belowTarget >= 220 || belowTarget >= aboveTarget
+              ? {
+                  bottom: innerHeight - floor,
+                  maxHeight: Math.max(0, belowTarget),
+                }
+              : {
+                  bottom: innerHeight - rect!.top + 12,
+                  maxHeight: aboveTarget,
+                },
+          );
+        } else setPosition(undefined);
       });
     }
     measure();
@@ -424,7 +453,8 @@ function TourDialog({
     window.addEventListener("scroll", measure, true);
     window.visualViewport?.addEventListener("resize", measure);
     const observer = new ResizeObserver(measure);
-    if (target) observer.observe(target);
+    targets.forEach((target) => observer.observe(target));
+    if (nav) observer.observe(nav);
     if (panel.current) observer.observe(panel.current);
     return () => {
       cancelAnimationFrame(frame);
@@ -466,7 +496,7 @@ function TourDialog({
       }}
     >
       {box && <div className="tour-spotlight" style={box} aria-hidden="true" />}
-      <div ref={panel} className="tour-panel" style={position ?? undefined}>
+      <div ref={panel} className="tour-panel" style={position}>
         <p className="tour-progress" aria-live="polite">
           Step {index + 1} of {steps.length}
         </p>

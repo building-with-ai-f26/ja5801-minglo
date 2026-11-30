@@ -18,8 +18,11 @@ for (const role of ["OWNER", "AGENT"] as const) {
         document.documentElement.dataset.theme = value;
         localStorage.setItem("minglo-theme", value);
       }, theme);
-      for (const width of [320, 360, 1440]) {
-        await page.setViewportSize({ width, height: 900 });
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({
+          width,
+          height: width === 320 ? 740 : width === 390 ? 844 : 900,
+        });
         await page.locator(".secondary-nav > summary").click();
         const launch = page.getByRole("button", {
           name: "Take a tour",
@@ -39,7 +42,17 @@ for (const role of ["OWNER", "AGENT"] as const) {
             .poll(async () =>
               panel.evaluate((element) => {
                 const r = element.getBoundingClientRect();
+                const spot = document
+                  .querySelector(".tour-spotlight")
+                  ?.getBoundingClientRect();
+                const clear =
+                  spot &&
+                  (r.right <= spot.left ||
+                    r.left >= spot.right ||
+                    r.bottom <= spot.top ||
+                    r.top >= spot.bottom);
                 return (
+                  clear &&
                   r.left >= 0 &&
                   r.right <= innerWidth &&
                   r.top >= 0 &&
@@ -154,7 +167,7 @@ test("route departure and account switching close the tour and select the next a
   await page.locator(".secondary-nav > summary").click();
   await page.getByRole("button", { name: "Take a tour", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText(
-    "Pick up where you left off.",
+    "Pick up where you left off",
   );
   await page.keyboard.press("Escape");
   expect(

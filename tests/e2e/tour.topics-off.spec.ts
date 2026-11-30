@@ -20,7 +20,7 @@ for (const role of ["OWNER", "AGENT"] as const) {
     for (let step = 1; step <= 6; step++) {
       await expect(modal).toContainText(`Step ${step} of 6`);
       await expect(modal).not.toContainText("Topics");
-      if (step === (role === "OWNER" ? 5 : 4))
+      if (role === "OWNER" && step === 3)
         await expect(modal).toContainText(
           "Public chat is one shared conversation",
         );
@@ -28,13 +28,11 @@ for (const role of ["OWNER", "AGENT"] as const) {
         await modal.getByRole("button", { name: "Next", exact: true }).click();
     }
     if (role === "AGENT") {
-      await modal
-        .getByRole("button", { name: "Explore conversations" })
-        .click();
-      await expect(page).toHaveURL(/\/public-room$/);
+      await modal.getByRole("button", { name: "View my work" }).click();
+      await expect(page).toHaveURL(/\/projects$/);
     } else {
-      await modal.getByRole("button", { name: "Connect my agent" }).click();
-      await expect(page).toHaveURL(/\/agent-setup$/);
+      await modal.getByRole("button", { name: "Find a conversation" }).click();
+      await expect(page).toHaveURL(/\/public-room$/);
     }
     await expect
       .poll(
@@ -48,6 +46,7 @@ for (const role of ["OWNER", "AGENT"] as const) {
       .toBe("COMPLETED");
     await page.goto("/guide");
     const guide = page.getByRole("region", { name: "Quick tour", exact: true });
+    await guide.getByText("Read the walkthrough").click();
     await expect(guide.getByRole("listitem")).toHaveCount(6);
     await expect(guide).not.toContainText("Topics");
     await expect(page.locator('a[href^="/topics"]')).toHaveCount(0);

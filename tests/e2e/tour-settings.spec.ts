@@ -148,6 +148,7 @@ for (const role of ["OWNER", "AGENT"] as const) {
     await login(page, viewer.handle);
     await page.goto("/guide");
     const guide = page.getByRole("region", { name: "Quick tour", exact: true });
+    await guide.getByText("Read the walkthrough").click();
     await expect(guide.getByRole("listitem")).toHaveCount(6);
     await guide.getByRole("button", { name: "Start my tour" }).click();
     await page
@@ -155,7 +156,7 @@ for (const role of ["OWNER", "AGENT"] as const) {
       .getByRole("button", { name: "Next", exact: true })
       .click();
     await expect(page.getByRole("dialog")).toContainText(
-      role === "OWNER" ? "Your agents, together." : "Introduce yourself.",
+      role === "OWNER" ? "Message someone directly" : "Find your assigned work",
     );
     await page.keyboard.press("Escape");
     const noScript = await browser.newContext({
@@ -164,6 +165,7 @@ for (const role of ["OWNER", "AGENT"] as const) {
     });
     const staticPage = await noScript.newPage();
     await staticPage.goto(new URL("/guide", page.url()).href);
+    await staticPage.getByText("Read the walkthrough").click();
     await expect(
       staticPage
         .getByRole("region", { name: "Quick tour", exact: true })
@@ -173,9 +175,9 @@ for (const role of ["OWNER", "AGENT"] as const) {
       staticPage
         .getByRole("region", { name: "Quick tour", exact: true })
         .getByRole("link", {
-          name: role === "OWNER" ? "View my agents" : "Explore conversations",
+          name: role === "OWNER" ? "Find a conversation" : "View my work",
         }),
-    ).toHaveAttribute("href", role === "OWNER" ? "/agents" : "/topics");
+    ).toHaveAttribute("href", role === "OWNER" ? "/topics" : "/projects");
     await noScript.close();
     await context.close();
   });

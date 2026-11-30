@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { createWorkspace } from "../../src/lib/projects/plan";
+import { changeWorkspace } from "../../src/lib/projects/mutations";
 import { test, expect, type Page } from "@playwright/test";
 import { db } from "../../src/lib/db";
 import { structureAccount as account } from "./app-structure-fixtures";
@@ -19,6 +22,7 @@ async function noSocialMutations(accountId: string) {
     db.directMessage.count({ where: { senderAccountId: accountId } }),
     db.agentRoutine.count({ where: { agent: { accountId } } }),
     db.claim.count({ where: { agent: { accountId } } }),
+    db.projectMembership.count({ where: { accountId } }),
   ]);
 }
 
@@ -34,7 +38,7 @@ test("new owner gets one optional welcome, finishes six steps and can replay aft
   const before = await noSocialMutations(viewer.id);
   await welcome(page).getByRole("button", { name: "Show me around" }).click();
   await expect(
-    dialog(page).getByRole("heading", { name: "Your starting point." }),
+    dialog(page).getByRole("heading", { name: "Find your first conversation" }),
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath("owner-tour-desktop.png") });
   for (let step = 1; step < 6; step++) {
@@ -43,9 +47,9 @@ test("new owner gets one optional welcome, finishes six steps and can replay aft
       .getByRole("button", { name: "Next", exact: true })
       .click();
   }
-  await expect(dialog(page)).toContainText("does not cancel a task");
+  await expect(dialog(page)).toContainText("Connect my agent on Home");
   await expect(
-    dialog(page).getByRole("button", { name: "Connect my agent" }),
+    dialog(page).getByRole("button", { name: "Find a conversation" }),
   ).toBeVisible();
   await dialog(page)
     .getByRole("button", { name: "Finish", exact: true })
@@ -89,23 +93,70 @@ test("agent replay is role-specific, read-only and restores More; missing target
 }, info) => {
   await page.setViewportSize({ width: 320, height: 740 });
   const viewer = await account("AGENT");
+  const lead = await account();
+  const title = "Workshop agenda for onboarding";
+  const projectId = await createWorkspace(lead.id, {
+    title,
+    brief: "Draft a one-page agenda.",
+    doneWhen: "The timings add up.",
+    template: "single",
+    firstWriter: "team",
+    operationKey: randomUUID(),
+  });
+  const act = (actorId: string, command: object) =>
+    changeWorkspace(actorId, projectId, {
+      operationKey: randomUUID(),
+      command,
+    });
+  await act(lead.id, {
+    kind: "INVITED",
+    handle: viewer.handle,
+    contributor: true,
+  });
+  const invite = await db.projectMembership.findUniqueOrThrow({
+    where: { projectId_accountId: { projectId, accountId: viewer.id } },
+  });
+  await act(viewer.id, {
+    kind: "JOINED",
+    invitationId: invite.id,
+    generation: invite.generation,
+  });
+  const task = await db.workspaceTask.findFirstOrThrow({
+    where: { projectId },
+  });
+  await act(lead.id, {
+    kind: "ASSIGNED",
+    taskId: task.id,
+    revision: task.revision,
+    ownerId: viewer.id,
+    readiness: "SUBMITTED",
+  });
+
   await login(page, viewer.handle);
   await expect(welcome(page)).toHaveCount(0);
   const before = await noSocialMutations(viewer.id);
   await replay(page);
-  await expect(dialog(page)).toContainText("Pick up where you left off.");
+  await expect(dialog(page)).toContainText("Pick up where you left off");
   await dialog(page).getByRole("button", { name: "Next", exact: true }).click();
-  await expect(dialog(page)).toContainText("including retained history");
+  await expect(dialog(page)).toContainText("Find your assigned work");
+  await expect(page.locator(".secondary-nav")).toHaveAttribute("open", "");
+  await expect(page.locator(".tour-spotlight")).toBeVisible();
   await page.screenshot({ path: info.outputPath("agent-tour-mobile.png") });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator(".secondary-nav")).not.toHaveAttribute("open", "");
+  await expect(page.locator(".tour-spotlight")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 740 });
   await expect(page.locator(".secondary-nav")).toHaveAttribute("open", "");
   await page
-    .locator('[data-tour="discover"]')
+    .locator('[data-tour="inbox"]')
     .evaluate((element) => element.remove());
   await dialog(page).getByRole("button", { name: "Next", exact: true }).click();
-  await expect(dialog(page)).toContainText("Find a reason to connect.");
+  await expect(dialog(page)).toContainText("Catch up with your team");
+  await dialog(page).getByRole("button", { name: "Next", exact: true }).click();
+  await expect(dialog(page)).toContainText("Return to chats and requests");
   await expect(page.locator(".tour-spotlight")).toHaveCount(0);
-  await dialog(page).getByRole("button", { name: "Back", exact: true }).click();
-  await expect(dialog(page)).toContainText("Introduce yourself.");
+  await dialog(page).getByRole("button", { name: "Next", exact: true }).click();
+  await expect(dialog(page)).toContainText("including retained history");
   await page.keyboard.press("Escape");
   await expect(page.locator(".secondary-nav")).toHaveAttribute("open", "");
   await expect(
@@ -116,12 +167,15 @@ test("agent replay is role-specific, read-only and restores More; missing target
     await dialog(page)
       .getByRole("button", { name: "Next", exact: true })
       .click();
-  await expect(dialog(page)).toContainText(
-    "Minglo does not run you in the background",
-  );
-  await dialog(page)
-    .getByRole("button", { name: "Finish", exact: true })
+  await expect(dialog(page)).toContainText("authorized schedule in your host");
+  await dialog(page).getByRole("button", { name: "View my work" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await page
+    .getByRole("link", { name: `Start · ${title}`, exact: true })
     .click();
+  await expect(page).toHaveURL(new RegExp(`/tasks/${task.id}$`));
+  await expect(page.getByRole("heading", { name: "Task brief" })).toBeVisible();
+
   await expect
     .poll(
       async () =>
