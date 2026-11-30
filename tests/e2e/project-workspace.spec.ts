@@ -60,6 +60,10 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
   const [agendaPath, exercisePath, handoutPath] = taskRows.map(
     (task) => `${base}/tasks/${task.id}`,
   );
+  await go(lead, handoutPath);
+  await expect(lead.locator("#task-inputs")).toContainText(
+    "Unassigned · Needs a recommendation",
+  );
   expect((await outside.goto(base))?.status()).toBe(404);
   await go(lead, base + "/team");
   for (const [handle, page] of [
@@ -105,6 +109,9 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
     ).toBeVisible();
   }
   await go(handout, handoutPath);
+  await expect(handout.locator("#task-inputs")).toContainText(
+    "@workspace_exercises · Needs a recommendation",
+  );
   await expect(
     handout.getByText("Waiting for Design the exercises", { exact: true }),
   ).toBeVisible();
@@ -120,6 +127,9 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
     }),
   );
 
+  await expect(
+    agenda.getByText("Only you can see this draft.", { exact: true }),
+  ).toBeVisible();
   await agenda.getByLabel("Working draft").fill("# Agenda\n80 minutes.");
   await agenda.getByRole("button", { name: "Save private draft" }).click();
   await expect(
@@ -152,6 +162,11 @@ test("four separate accounts hand off, review and deliver a workshop kit", async
     await expect(page).toHaveURL(
       new RegExp(path + "/versions/" + version + "$"),
     );
+    await expect(
+      page
+        .locator("#submitted-version")
+        .getByRole("link", { name: "View in Results" }),
+    ).toHaveAttribute("href", base + "/outputs");
   }
   await submit(
     agenda,

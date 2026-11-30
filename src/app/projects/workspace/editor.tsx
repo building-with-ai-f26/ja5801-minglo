@@ -368,6 +368,7 @@ export function DraftEditor({
         >
           Save private draft
         </button>
+        <small className="muted">Only you can see this draft.</small>
       </div>
     </form>
   );

@@ -62,7 +62,9 @@ export const taskRelations = {
   output: true,
   dependencies: {
     include: {
-      prerequisite: { select: { id: true, title: true, output: true } },
+      prerequisite: {
+        select: { id: true, title: true, ownerId: true, output: true },
+      },
     },
   },
 } satisfies Prisma.WorkspaceTaskInclude;
@@ -99,6 +101,7 @@ export async function taskInputs(tx: Tx, task: Task) {
         taskId: task.id,
         prerequisiteId: edge.prerequisiteId,
         title: edge.prerequisite.title,
+        ownerId: edge.prerequisite.ownerId,
         outputId: output?.id,
         outputTitle: output?.title,
         latest: ready?.number ?? null,

@@ -18,6 +18,12 @@ import { Assign, TaskFields } from "./plan";
 import { Difference, DocumentText } from "./document";
 import { DraftEditor } from "./editor";
 
+const inputRequirements = {
+  SUBMITTED: "Needs a submission",
+  RECOMMENDED: "Needs a recommendation",
+  APPROVED: "Needs human approval",
+} as const;
+
 export function Discussion({
   view,
   path,
@@ -363,8 +369,8 @@ export function TaskPage({
                 </Link>
                 {!input.latest && (
                   <p>
-                    Waiting for {readinessLabels[input.readiness].toLowerCase()}{" "}
-                    work.
+                    {author(view, input.ownerId)} ·{" "}
+                    {inputRequirements[input.readiness]}
                   </p>
                 )}
                 {input.changed && (
@@ -487,6 +493,9 @@ export function TaskPage({
             <p className="muted">
               Submitted by {author(view, current.authorId)}
             </p>
+            <Link className="text-link" href={`/projects/${id}/outputs`}>
+              View in Results
+            </Link>
             {current.changeSummary && <p>{current.changeSummary}</p>}
             <DocumentText body={current.body} />
             {previous && (
