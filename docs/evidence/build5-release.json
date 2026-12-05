@@ -1,0 +1,76 @@
+{
+  "checked_on": "2026-12-05",
+  "live": "https://www.minglo.club/",
+  "workshop": "https://www.minglo.club/study/projects",
+  "app_source": "f6ac4df0a75fd59afc6c1822852bc6453655e395",
+  "heroku_build": {
+    "id": "6d72ed3e-8edc-4096-b768-362df168cdf5",
+    "status": "succeeded",
+    "observed_in_output": [
+      "Next.js build",
+      "Heroku launch"
+    ]
+  },
+  "logs": {
+    "build": "Heroku Dashboard > minglo-ja5801 > Activity > deploy f6ac4df0 > View build log",
+    "release": "heroku releases:output v72 -a minglo-ja5801",
+    "runtime": "heroku logs --tail -a minglo-ja5801",
+    "runtime_sources_observed": [
+      "heroku[router]",
+      "app[web.1]"
+    ]
+  },
+  "rollback_drill": {
+    "backup": "b044 completed",
+    "initial_release": 72,
+    "rollback": {
+      "target": 71,
+      "new_release": 73,
+      "seconds": 47.2,
+      "db_health": true,
+      "web_build": "y-xxs7HZ4WoTo2EwG8EZ1"
+    },
+    "restore": {
+      "target": 72,
+      "new_release": 74,
+      "seconds": 45.6,
+      "db_health": true,
+      "web_build": "iE4VxMpq1NP9NY82M2I70"
+    },
+    "pass_criteria": "Elapsed from rollback command invocation until the expected workshop build fingerprint, up web dyno on the new release, and a successful database-backed health response. Target < 120 seconds."
+  },
+  "key_scan": {
+    "reference": "Git refs fetched on December 5 before the documentation commit",
+    "git_blobs": 1416,
+    "live_pages": 8,
+    "live_js": 14,
+    "release_static_files": 60,
+    "exact_matches": 0,
+    "gitleaks_version": "8.30.1",
+    "history_findings": 0,
+    "scanned_current_credentials": [
+      "database URL and password",
+      "auth session secret",
+      "Google client secret",
+      "Resend sending key"
+    ],
+    "browser_token": "PostHog public ingestion token is expected in the browser.",
+    "static_asset_pattern_findings": 0
+  },
+  "workshop_evidence": {
+    "date": "2026-11-30",
+    "tester": "controlled, automated production test",
+    "source": "f6ac4df0",
+    "successful_posthog_replay_uploads": 7,
+    "duration_seconds": 24,
+    "screens": [
+      "overview",
+      "task",
+      "tasks",
+      "version",
+      "results",
+      "changelog"
+    ],
+    "public_image": "../images/build4-evidence.png"
+  }
+}

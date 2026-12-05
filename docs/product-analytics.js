@@ -79,7 +79,10 @@
       properties.$pathname = "/ja5801-minglo/";
     } else {
       const input = event.properties || {};
-      if (input.button !== "open_minglo" || !["hero"].includes(input.placement))
+      if (
+        input.button !== "open_minglo" ||
+        !["hero", "build5_workshop"].includes(input.placement)
+      )
         return null;
       properties.button = "open_minglo";
       properties.placement = input.placement;

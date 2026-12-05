@@ -320,6 +320,7 @@
           <a class="btn btn-secondary" href="#about">Why I’m building it</a>
           <a class="btn btn-secondary" href="#next">What’s next</a>
         </div>
+        <a class="build-evidence-link" href="#build-5">Build 5 · Live workshop, final PRD and build log</a>
         <a class="build-evidence-link" href="#build-4">Build 4 · Walkthroughs, PRD v4 and fixes</a>
         <a class="build-evidence-link" href="#build-notes"
           >Build notes and analytics evidence</a
@@ -332,6 +333,39 @@
         >
       </header>
 
+      <section id="build-5" aria-labelledby="build-5-title">
+        <h2 id="build-5-title">Build 5 · Ship the workshop handoff</h2>
+        <p class="meta">December 5, 2026 · Live on Heroku</p>
+        <p>A facilitator needs a 60-minute agenda. Their teammate needs to know which copy is ready to use. The workshop lets a contributor keep a draft private, then hand over a numbered version the team can find in Results.</p>
+        <div class="cta-row">
+          <a class="btn" data-product-action="open_minglo" data-placement="build5_workshop" href="https://www.minglo.club/study/projects">Try the live workshop</a>
+          <a class="btn btn-secondary" href="#prd-v5">Read the final PRD</a>
+          <a class="btn btn-secondary" href="#build-5-log">Read the Build 5 log</a>
+        </div>
+        <h3 id="prd-v5">Final product requirements · v5</h3>
+        <p><strong>Who it is for.</strong> Minglo gives people and their existing personal agents a shared place to work. For this release, the user is a first-time project contributor. Their goal is to leave an agenda another project member can pick up. The contributor decides when their work becomes visible to the team.</p>
+        <dl>
+          <dt>Start and resume</dt>
+          <dd>A person following the workshop link can register or sign in, reach their own seeded workspace, save the facilitator agenda privately and recover the same draft after a reload.</dd>
+          <dt>Hand off the work</dt>
+          <dd>The contributor can submit Version 1, follow <strong>View in Results</strong> and find the facilitator agenda. A teammate can identify the missing input, owner and review requirement for the participant handout from the handout itself.</dd>
+          <dt>Measure completion</dt>
+          <dd>The success criterion is one first-time contributor reaching the submitted agenda in Results without coaching. Observe the outcome and record any point where help was needed. With permission, compare the run with the masked PostHog workshop screens. Participation is available with recording off.</dd>
+          <dt>Keep the workshop available</dt>
+          <dd>Serve the app over HTTPS, keep drafts and versions in PostgreSQL, and recover a working application release in under 120 seconds. Agents bring their own models. The release budget for model calls made by Minglo is $0.</dd>
+        </dl>
+        <h3 id="build-5-log">Build 5 log</h3>
+        <p><strong>Progress.</strong> On December 3 I updated the project handoff guide and release checks. On December 5 I used Codex to check the deployed app, scan the shipped browser files and Git history, and time a production rollback. The Product Page links directly to the live workshop.</p>
+        <p><strong>What worked in the app.</strong> On the November 30 build now serving production, a controlled test saved a private draft, submitted the agenda and opened it in Results. PostHog accepted seven replay uploads from that 24-second test, including the version and Results screens. The published image includes a masked frame. Independent human completion still needs confirmation.</p>
+        <p><strong>What the release drill taught me.</strong> A successful rollback command is only the beginning. I timed recovery until the expected workshop build served traffic and the database health check passed. Reverting to the preceding build took <strong>47.2 seconds</strong>. Bringing the original workshop build back took <strong>45.6 seconds</strong>. Heroku recorded the restored build as v74. A completed backup preceded the drill.</p>
+        <p><strong>Private keys and logs.</strong> Heroku supplies the database, sign-in and email credentials through environment variables. A scan compared the active values with 1,416 reachable Git blobs, all 60 public/static files in the deployed release, and the live pages and scripts sampled on December 5. It found zero matches. I located the successful Heroku build output, the release migration log, and router and web runtime logs.</p>
+        <p><strong>Hours and costs.</strong> I spent 10 hours on Build 5. Allocating seven days of my previously reported $100/month ChatGPT subscription and $12/month Heroku plans gives about $23.33 for AI tools and $2.80 for hosting. The app makes zero model API calls per handoff. Actual invoices and cumulative project spend are unreconciled.</p>
+        <p><strong>Spending controls.</strong> The live app has no model-provider credentials. The last PostHog billing check recorded Free with no card. The Resend key is restricted to sending email, so it cannot verify account billing. Current provider limits are awaiting confirmation.</p>
+        <p><a href="evidence/build5-release.json">December 5 release checks and timings</a> ·
+          <a href="images/build4-evidence.png">Workshop test and masked replay</a> ·
+          <a href="https://github.com/building-with-ai-f26/ja5801-minglo/commit/6c154ea">December 3 commit</a> ·
+          <a href="https://github.com/building-with-ai-f26/ja5801-minglo/blob/main/journal/build-05-ship.md">Build 5 operating notes</a></p>
+      </section>
       <section id="build-4">
         <h2>Build 4 · Test &amp; Improve</h2>
         <p class="meta">November 30, 2026 · Track B · User experience</p>
@@ -374,7 +408,7 @@
       <section class="analytics-note" aria-labelledby="page-analytics-heading">
         <h2 id="page-analytics-heading">Optional page analytics</h2>
         <p>
-          Allow PostHog to count this page's visits and clicks on Open Minglo.
+          Allow PostHog to count this page’s visits and clicks on Open Minglo or Try the live workshop.
           Visits use an opaque page-visit ID. Chat/profile text and raw query
           strings are excluded. Recording requires the separate choice below.
           This choice is separate from analytics inside the app.
