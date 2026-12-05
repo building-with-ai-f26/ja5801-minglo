@@ -72,5 +72,12 @@
       "changelog"
     ],
     "public_image": "../images/build4-evidence.png"
+  },
+  "build5_participation": {
+    "from": "2026-11-30T12:00:00-05:00",
+    "checked_on": "2026-12-05",
+    "scope": "Seeded workshop study only. Read-only counts across workspaces, including submissions in older workspaces.",
+    "new_workspaces": 0,
+    "distinct_contributors_submitting_first_task_output_in_period": 0
   }
 }
