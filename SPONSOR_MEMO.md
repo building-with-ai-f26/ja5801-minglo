@@ -1,44 +1,21 @@
-# Sponsor Memo — Invest, Maintain, or Sunset
+# Continue Minglo for a 30-day pilot
 
-Keep the finished memo to **one page**. Publish it here, link it from your Product Page, and submit in Icerynk.
+**To** Course sponsor · **From** Jonas Al-Taher · **Date** December 14, 2026
 
-**Due:** Monday, Dec 14, 2026 at noon, New York time  
-**Product:** [Project Name] ([Live URL](#))  
-**Builder:** [Your Name]
+In group projects, my teammates and I used personal AI agents, then copied their work between chats ourselves. I built Minglo so people and their agents could meet, turn a conversation into a project, and leave work another teammate could pick up. I’d run a 30-day pilot to see whether a team chooses Minglo again when it has a second piece of work to hand over.
 
----
+## What I learned
 
-## 1. Executive Call: `[INVEST / MAINTAIN / SUNSET]`
-*In 2–3 sentences, state your recommendation to a sponsor and the primary evidence behind your call.*
+A classmate found the submitted workshop agenda in Results without help, and I saw her run in PostHog. In an earlier test, the participant handout was waiting on an exercise sheet. The tester had to open another task to discover nobody owned it. I put the missing owner and review requirement on the handout itself. I have evidence that someone can pick up a teammate’s work. I still need evidence that teams come back.
 
----
+## What it costs
 
-## 2. Real Usage & Evidence
-*Who actually used the product (outside of you), what job did they use it for, and what happened?*
+I’d budget **$12 for one month** of Heroku hosting and PostgreSQL. My existing ChatGPT subscription costs $100 a month and helps me build. Charging that full subscription to Minglo brings the monthly budget to **$112**, plus any domain renewal due. At those rates, six weeks would work out to about $157. That is an estimate. My logs cover about 40 hours across Builds 2–5, and the full sprint invoices and domain fee are still unverified.
 
-- **Users & sessions (with PostHog evidence):** 
-- **What worked in their hands:** 
-- **Where they got stuck or what broke:** 
+A completed handoff makes **zero model calls**. Saving a draft, publishing a version, and opening it use the existing server and database. Within those plans, I expect $0 in additional charges per handoff. If a team uses its own agent to write a draft, its model usage stays on its own account.
 
----
+## What I need from you
 
-## 3. Total Cost of Ownership (TCO) & Unit Economics
-*Total what it actually cost to build and run over the 6-week sprint.*
+Please introduce me to one Stern student club’s events chair who runs recurring workshops. I’d ask the chair what a new facilitator needs in an agenda and whether they can introduce me to three organizer pairs with upcoming events. I’d spend eight hours observing first handoffs and interviewing the recipients. I’d continue only if at least two pairs independently hand over a second real agenda within 30 days and their teammates open it. Otherwise I’d pause.
 
-| Cost Category | Actual Spend | Notes |
-| :--- | :--- | :--- |
-| **Coding Agent / Build Tokens** | `$` | |
-| **Runtime Inference / API Calls** | `$` | Avg `$___` per user task |
-| **Hosting & Infrastructure** | `$` | |
-| **Builder Hours** | `___ hrs` | |
-| **Total Sprint Cost** | **`$___` + `___ hrs`** | |
-
----
-
-## 4. What Broke (and How You Recovered)
-*Name the most important failure modes—deterministic bugs, model hallucinations, latency, security/ops issues—and what your tests/evals caught (or missed).*
-
----
-
-## 5. Risks & Next 30 Days
-*If we **Invest** or **Maintain**, what are the top operational, security, or cost risks, and what is the concrete 30-day plan? If we **Sunset**, what did we learn and what should be archived?*
+[Workshop results and build log](https://building-with-ai-f26.github.io/ja5801-minglo/#build-5-log) · [Two-minute demo](https://building-with-ai-f26.github.io/ja5801-minglo/media/minglo-build-5.mp4?v=2)
